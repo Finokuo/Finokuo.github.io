@@ -2,8 +2,9 @@
  * Fuo Tools · 页面特效
  * 1) 卡片光斑跟随鼠标（--mx / --my CSS 变量）
  * 2) 滚动入场动画（IntersectionObserver + [data-reveal]）
+ * 3) Hero 仪表盘悬停 3D 后仰（v0.9.7）+ 点击深仰缓回（v0.9.8）
  * 无 JS 时页面正常显示（.fx 类由本脚本添加）。
- * 两个特效均可到 设置页 关闭（fuo-settings: fxSpot / fxReveal）。
+ * 特效均可由设置键关闭（fuo-settings: fxSpot / fxReveal；倾斜同挂 fxSpot）。
  * ===================================================== */
 (function () {
   'use strict';
@@ -70,9 +71,88 @@
     });
   }
 
+  /* ---------- Hero 仪表盘悬停 3D 后仰（v0.9.7）+ 点击深仰缓回（v0.9.8） ----------
+   * 指针悬停 .hero-visual .mock 时，指针所在位置轻微向后仰（recede）：
+   *   · rotateX = -ny·2·MAX（指针在上半 → 顶边向后倒；CSS 正 rotateX = 顶边远离视线）
+   *   · rotateY =  nx·2·MAX（指针在右半 → 右边向后倒；CSS 正 rotateY = 右边远离视线）
+   * v0.9.8 点击：按下时后仰角 ×1.8 深仰（快速压入 kPress 0.30），
+   *   松开后 900ms 内以 kRelease 0.05 缓慢恢复到悬停角/归零——「慢释放」回弹感；
+   *   pointerdown preventDefault + setPointerCapture 防图片拖拽/丢事件。
+   * rAF + lerp 平滑；离开复位；系统减少动效 / 触屏无悬浮不启用；
+   * 与光斑同挂 fxSpot 开关；纯 transform 不加阴影（光预算治理约定） */
+  function initHeroTilt() {
+    var visual = document.querySelector('.hero-visual');
+    var mock = visual && visual.querySelector('.mock');
+    if (!mock || mock.dataset.tiltBound) return;
+    if (reduced || !settingOn('fxSpot', true)) return;
+    if (window.matchMedia && window.matchMedia('(hover: none)').matches) return;
+    mock.dataset.tiltBound = '1';   // 守卫全过后才标记，环境能力变化（如后接鼠标）后可重绑
+
+    var MAX = 6;                    // 最大后仰角（deg）——「轻微」
+    var pressK = 1.8;               // 按下时深仰倍率：后仰角 ×1.8（最多 10.8°）
+    var kFollow = 0.16;             // 常规跟随插值系数
+    var kPress = 0.30;              // 按下压入：快速响应
+    var kRelease = 0.05;            // 松开缓慢恢复：约 0.9s 收敛，明显「慢」于跟随
+    var releaseHold = 900;          // 松开后的缓慢恢复窗口（ms）
+    var raf = 0;
+    var rx = 0, ry = 0;             // 当前角度（逐帧插值）
+    var tx = 0, ty = 0;             // 目标角度（悬停基础值，未乘深仰倍率）
+    var live = false;               // 指针是否在元素上
+    var pressing = false;           // 是否按住（深仰中）
+    var slowUntil = 0;              // 松开缓慢恢复窗口截止时间
+
+    function frame(now) {
+      raf = 0;
+      var k = pressing ? kPress : (now < slowUntil ? kRelease : kFollow);
+      var ex = pressing ? tx * pressK : tx;   // 按住时目标角加深，松开自然回落
+      var ey = pressing ? ty * pressK : ty;
+      rx += (ex - rx) * k;
+      ry += (ey - ry) * k;
+      mock.style.transform =
+        'perspective(1000px) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg)';
+      if (live || Math.abs(ex - rx) > 0.05 || Math.abs(ey - ry) > 0.05) {
+        raf = requestAnimationFrame(frame);
+      } else {
+        mock.style.transform = '';  // 完全归位后清内联样式，避免常驻合成层
+      }
+    }
+
+    function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+
+    mock.addEventListener('pointerenter', function () { live = true; });
+    mock.addEventListener('pointermove', function (e) {
+      var r = mock.getBoundingClientRect();
+      var nx = (e.clientX - r.left) / r.width - 0.5;   // -0.5 ~ 0.5
+      var ny = (e.clientY - r.top) / r.height - 0.5;
+      tx = -ny * MAX * 2;
+      ty = nx * MAX * 2;
+      kick();
+    });
+    mock.addEventListener('pointerdown', function (e) {
+      pressing = true; slowUntil = 0;
+      try { e.preventDefault(); } catch (err) { /* 老浏览器忽略 */ } // 防截图拖拽/选中
+      try { mock.setPointerCapture(e.pointerId); } catch (err) { /* 不支持则依赖 pointerup 落点 */ }
+      kick();
+    });
+    function release() {
+      if (!pressing) return;
+      pressing = false;
+      slowUntil = performance.now() + releaseHold;   // 进入缓慢恢复窗口
+      kick();
+    }
+    mock.addEventListener('pointerup', release);
+    mock.addEventListener('pointercancel', release);
+    mock.addEventListener('pointerleave', function () {
+      live = false; tx = 0; ty = 0; pressing = false;
+      kick();
+    });
+  }
+  window.FUO_TILT_BIND = initHeroTilt; // 幂等重绑钩子（悬停能力变化 / 调试）
+
   function boot() {
     initSpotlight();
     initReveal();
+    initHeroTilt();
   }
 
   if (document.readyState === 'loading') {

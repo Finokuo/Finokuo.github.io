@@ -239,6 +239,8 @@
 
   /* ---------- 用户名 ⇄ 邮箱 ---------- */
   var SQL_HINT = '数据库尚未初始化：请在 Supabase 控制台 SQL Editor 执行最新的 supabase-setup.sql（用户名功能依赖 profiles 表）。';
+  /* v0.9.9：profiles 匿名读收紧配套提示（supabase-v8.sql 未执行时 RPC 不存在） */
+  var SQL_HINT_V8 = '登录服务尚未升级：请在 Supabase 控制台 SQL Editor 执行最新的 supabase-v8.sql（profiles 读收紧配套脚本），然后重试。';
 
   function isMissingTable(error) {
     if (!error) return false;
@@ -249,6 +251,15 @@
       /schema cache/i.test(m);
   }
 
+  /* v0.9.9：RPC 不存在（42883 undefined function / PGRST202）检测 */
+  function isMissingRpc(error) {
+    if (!error) return false;
+    var m = (error.message || '') + ' ' + (error.details || '') + ' ' + (error.hint || '');
+    return error.code === '42883' || error.code === 'PGRST202' ||
+      /function .* does not exist/i.test(m) ||
+      /could not find the function/i.test(m);
+  }
+
   /* 抛出带 friendly 标记的错误：catch 里直接展示原文，不再包「出错了：」前缀 */
   function friendlyErr(text) {
     var e = new Error(text);
@@ -256,62 +267,55 @@
     return e;
   }
 
-  /* 登录输入可能是用户名 → 查 profiles 拿邮箱；是邮箱 → 原样返回 */
+  /* 登录输入可能是用户名 → RPC 反查邮箱（v0.9.9：匿名直查 profiles 已收紧为
+   * 「自己或 System」，改走 security definer 精确匹配 RPC，查不到返回 null）；
+   * 是邮箱 → 原样返回 */
   function resolveIdentifier(identifier) {
     if (identifier.indexOf('@') !== -1) return Promise.resolve(identifier);
-    return sb.from('profiles')
-      .select('email')
-      .eq('username', identifier)
-      .maybeSingle()
+    return sb.rpc('lookup_login_email', { p_username: identifier })
       .then(function (_a) {
         var data = _a.data, error = _a.error;
         if (error) {
-          if (isMissingTable(error)) {
-            var e = new Error(SQL_HINT); e.isSql = true; throw e;
+          if (isMissingRpc(error)) {
+            var e = new Error(SQL_HINT_V8); e.isSql = true; throw e;
           }
           var e2 = friendlyErr('查询用户失败，请检查网络后重试。'); throw e2;
         }
-        if (!data || !data.email) {
+        if (!data) {
           throw friendlyErr('用户名不存在，请检查拼写，或改用邮箱登录。');
         }
-        return data.email;
+        return data;
       });
   }
 
-  /* 注册前重名预检（数据库唯一约束兜底） */
+  /* 注册前重名预检（数据库唯一约束兜底；v0.9.9 起走 RPC，true = 可用） */
   function checkUsernameFree(username) {
-    return sb.from('profiles')
-      .select('username')
-      .eq('username', username)
-      .maybeSingle()
+    return sb.rpc('check_username_free', { p_username: username })
       .then(function (_a) {
         var data = _a.data, error = _a.error;
         if (error) {
-          if (isMissingTable(error)) {
-            var e = new Error(SQL_HINT); e.isSql = true; throw e;
+          if (isMissingRpc(error)) {
+            var e = new Error(SQL_HINT_V8); e.isSql = true; throw e;
           }
           var e2 = friendlyErr('检查用户名时出错，请稍后再试。'); throw e2;
         }
-        if (data) throw friendlyErr('该用户名已被占用，换一个试试。');
+        if (data === false) throw friendlyErr('该用户名已被占用，换一个试试。');
         return true;
       });
   }
 
-  /* 注册前邮箱预检：profiles 里已存在该邮箱 → 直接拦下，不发注册请求 */
+  /* 注册前邮箱预检：邮箱已存在 → 直接拦下，不发注册请求（v0.9.9 起走 RPC，true = 可用） */
   function checkEmailFree(email) {
-    return sb.from('profiles')
-      .select('email')
-      .eq('email', email.toLowerCase()) // Supabase 存储邮箱统一小写，避免大小写不一致漏检
-      .limit(1)
+    return sb.rpc('check_email_free', { p_email: email })
       .then(function (_a) {
         var data = _a.data, error = _a.error;
         if (error) {
-          if (isMissingTable(error)) {
-            var e = new Error(SQL_HINT); e.isSql = true; throw e;
+          if (isMissingRpc(error)) {
+            var e = new Error(SQL_HINT_V8); e.isSql = true; throw e;
           }
           var e2 = friendlyErr('检查邮箱时出错，请稍后再试。'); throw e2;
         }
-        if (data && data.length) throw friendlyErr('该邮箱已注册，请直接登录。');
+        if (data === false) throw friendlyErr('该邮箱已注册，请直接登录。');
         return true;
       });
   }

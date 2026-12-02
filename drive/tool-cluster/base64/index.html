@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+  <!-- v0.9.9 CSP：GitHub Pages 不解析 _headers 的替代方案（meta 形态；frame-ancestors/HSTS 等指令 meta 不支持，详见 README 安全章节） -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://mxvlyuteecnyencjebyt.supabase.co wss://mxvlyuteecnyencjebyt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Base64 编解码 · Fuo Tools</title>
@@ -10,7 +12,7 @@
   <link rel="manifest" href="../../manifest.json" />
   <!-- 主题：在首帧渲染前同步应用，避免闪色 -->
   <script src="../../assets/js/theme.js?v=5"></script>
-  <link rel="stylesheet" href="../../assets/css/style.css?v=9" />
+  <link rel="stylesheet" href="../../assets/css/style.css?v=10" />
   <link rel="stylesheet" href="../../assets/css/accent.css?v=1" />
   <link rel="stylesheet" href="../assets/css/tool.css?v=7" />
 </head>
@@ -55,9 +57,9 @@
 
   <!-- Supabase SDK：本地打包（登录守卫用），不依赖任何 CDN -->
   <script src="../../assets/vendor/supabase.min.js"></script>
-  <script src="../../assets/js/config.js?v=6"></script>
+  <script src="../../assets/js/config.js?v=7"></script>
   <script src="../../assets/js/fx.js?v=2"></script>
-  <script src="../../assets/js/sidebar.js?v=9"></script>
+  <script src="../../assets/js/sidebar.js?v=11"></script>
   <script src="../assets/js/tool-page.js?v=8"></script>
 </body>
 </html>

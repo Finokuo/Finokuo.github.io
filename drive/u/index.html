@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+  <!-- v0.9.9 CSP：GitHub Pages 不解析 _headers 的替代方案（meta 形态；frame-ancestors/HSTS 等指令 meta 不支持，详见 README 安全章节） -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://mxvlyuteecnyencjebyt.supabase.co wss://mxvlyuteecnyencjebyt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>用户主页 · Fuo Tools</title>
@@ -11,7 +13,7 @@
   <link rel="manifest" href="../manifest.json" />
   <!-- 主题：在首帧渲染前同步应用，避免闪色 -->
   <script src="../assets/js/theme.js?v=5"></script>
-  <link rel="stylesheet" href="../assets/css/style.css?v=9" />
+  <link rel="stylesheet" href="../assets/css/style.css?v=10" />
   <link rel="stylesheet" href="../assets/css/accent.css?v=1" />
   <style>
     /* ---------- 公开主页专属（/u/?u=<用户名>） ---------- */
@@ -81,9 +83,9 @@
 
   <!-- Supabase SDK：profiles 公开可读（RLS profiles_select_all），未登录也能查看 -->
   <script src="../assets/vendor/supabase.min.js"></script>
-  <script src="../assets/js/config.js?v=6"></script>
+  <script src="../assets/js/config.js?v=7"></script>
   <script src="../assets/js/fx.js?v=2"></script>
-  <script src="../assets/js/sidebar.js?v=9"></script>
+  <script src="../assets/js/sidebar.js?v=11"></script>
   <script>
   (function () {
     'use strict';
@@ -167,15 +169,16 @@
       try { c = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY); }
       catch (e) { renderMiss('无法加载数据', 'Supabase 客户端初始化失败。', u); return; }
 
+      // v0.9.9 起改查脱敏视图 profiles_public（无 email 列；匿名可读面=公开主页目录信息）
       // v0.7 表带 bio；旧表 PGRST204 → 降级查询
-      c.from('profiles')
+      c.from('profiles_public')
         .select('username,bio,created_at,status')
         .eq('username', u)
         .maybeSingle()
         .then(function (r) {
           if (r.error && (r.error.code === 'PGRST204' || r.error.code === '42703' ||
               /could not find the column|does not exist/i.test(r.error.message || ''))) {
-            return c.from('profiles').select('username,created_at,status')
+            return c.from('profiles_public').select('username,created_at,status')
               .eq('username', u).maybeSingle()
               .then(function (r2) {
                 if (r2.error || !r2.data) return renderMiss('没有找到该用户', '用户名可能不存在或已更改。', u);

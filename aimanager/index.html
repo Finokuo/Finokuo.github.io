@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <!-- v1.0.0 CSP：GitHub Pages 不解析 _headers 的替代方案（meta 形态；frame-ancestors/HSTS 等指令 meta 不支持，详见 README 安全章节） -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://mxvlyuteecnyencjebyt.supabase.co wss://mxvlyuteecnyencjebyt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fuo Tool 桌面版 · AI 管理大师，指挥你所有的 AI</title>
+<meta name="description" content="Fuo Tool 桌面版下载页：AI 管理大师可扫描电脑 / iPhone / Android 上已有的 AI，一句话牵动 WorkBuddy、AutoClaw、Doubao、Qwen 等智能体协同干活，消息与文件直接回传。">
+<!-- F4 品牌收敛：theme-color 与主站暗底 #101014 对齐 -->
+<meta name="theme-color" content="#101014">
+<!-- F4 品牌收敛：全站统一 Teal 白描边 favicon（与 drive/index.html 标准版同源） -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23101014' stroke='rgba(255,255,255,0.28)' stroke-width='1'/%3E%3Cpath d='M11 23V9h10M11 16h8.5' stroke='white' stroke-width='2.6' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+/* =====================================================
+ * Fuo Tool 桌面版下载页 · 设计语言承接「网页设计」参考稿
+ * 暗色编辑排版 + 流体粒子
+ * F1 品牌收敛：主强调色 Teal（#2dd4bf / #0d9488，与主站 /main /drive 对齐）；
+ * 橙（#fb923c / #ea580c）保留为唯一暖色强调，仅用于「下载」CTA 与关键数据大数字。
+ * ===================================================== */
+:root{
+  --bg:#0e0f13;
+  --bg-soft:#15171e;
+  --panel:#1b1e27;
+  --panel-2:#20242f;
+  --line:rgba(255,255,255,.08);
+  --line-strong:rgba(255,255,255,.14);
+  --text:#f2f1ed;
+  --text-dim:#a7a9b4;
+  --text-faint:#6b6d78;
+  /* F1 品牌收敛：主强调色 Teal（与主站 /main /drive 对齐） */
+  --accent:#2dd4bf;
+  --accent-2:#0d9488;
+  --accent-3:#38bdf8;   /* 信息语义（规范 §六 Info） */
+  --accent-soft:rgba(45,212,191,.12);
+  /* F1 品牌收敛：橙仅保留两处落点——下载 CTA（底/描边/悬停）与关键数据大数字 */
+  --cta:#fb923c;
+  --cta-deep:#ea580c;
+  --success:#4ade80;    /* 规范 §六 Success */
+  --info:#38bdf8;
+  /* F3 品牌收敛：中文衬线（Noto Serif SC）移除，标题与正文统一无衬线；
+     --serif 仅剩西文展示字体 Fraunces，只用于纯数字装饰位（章节幽灵数字 / 统计带大数字） */
+  --serif:'Fraunces',Georgia,'Times New Roman',serif;
+  --sans:'Inter','Noto Sans SC',system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;
+  --mono:'JetBrains Mono','SF Mono',Consolas,'Noto Sans SC',monospace;
+  --maxw:1180px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);color:var(--text);font-family:var(--sans);
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  overflow-x:hidden;min-height:100vh;display:flex;flex-direction:column;
+}
+::selection{background:rgba(45,212,191,.28);color:var(--text)}
+a{color:inherit}
+button{font-family:inherit}
+
+/* ---------- 背景层：流体粒子 + 暗角 + 颗粒 ---------- */
+#fluid{position:fixed;inset:0;z-index:0;pointer-events:none;}
+.vignette{position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(120% 120% at 50% 0%,transparent 55%,rgba(0,0,0,.55) 100%);}
+.grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.05;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");}
+
+/* ---------- 顶部滚动进度 ---------- */
+.progress-top{position:fixed;top:0;left:0;right:0;height:2px;z-index:90;background:transparent;}
+.progress-top i{display:block;height:100%;width:0;
+  background:linear-gradient(90deg,var(--accent),var(--accent-2));}
+
+/* ---------- 顶栏 ---------- */
+.topbar{position:fixed;top:0;left:0;right:0;z-index:80;
+  display:flex;align-items:center;justify-content:space-between;gap:1rem;
+  padding:1.1rem 2.4rem;transition:background .35s ease,border-color .35s ease,padding .35s ease;
+  border-bottom:1px solid transparent;}
+.topbar.is-scrolled{background:rgba(14,15,19,.72);backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);border-bottom-color:var(--line);padding:.8rem 2.4rem;}
+/* F3 品牌收敛：品牌字标改无衬线，与主站对齐 */
+.brand{font-family:var(--sans);font-size:1rem;letter-spacing:.02em;color:var(--text-dim);
+  text-decoration:none;white-space:nowrap;}
+.brand b{color:var(--accent);font-weight:500;}
+.top-nav{display:flex;gap:1.8rem;}
+.top-nav a{font-size:.82rem;letter-spacing:.06em;color:var(--text-dim);text-decoration:none;
+  padding:.3rem 0;position:relative;transition:color .25s ease;}
+.top-nav a::after{content:"";position:absolute;left:0;bottom:-2px;width:0;height:1px;
+  background:var(--accent);transition:width .3s ease;}
+.top-nav a:hover,.top-nav a.is-active{color:var(--text);}
+.top-nav a.is-active::after{width:100%;}
+.pill{font-size:.82rem;font-weight:500;letter-spacing:.04em;text-decoration:none;
+  /* F1 品牌收敛：顶栏「下载桌面版」属下载 CTA，保留橙 */
+  color:#141310;background:linear-gradient(135deg,var(--cta),#fdba74);
+  padding:.55rem 1.25rem;border-radius:999px;white-space:nowrap;
+  transition:transform .25s ease,box-shadow .25s ease;}
+.pill:hover{transform:translateY(-1px);box-shadow:0 6px 22px rgba(251,146,60,.28);}
+
+/* ---------- 通用排版 ---------- */
+.wrap{width:100%;max-width:var(--maxw);margin:0 auto;position:relative;z-index:2;}
+.eyebrow{font-size:.78rem;font-weight:500;letter-spacing:.28em;text-transform:uppercase;
+  color:var(--accent);display:inline-flex;align-items:center;gap:.6em;}
+.eyebrow::before{content:"";width:28px;height:1px;background:var(--accent);opacity:.6;}
+/* F3 品牌收敛：标题全部改无衬线并加重字重（对齐主站 hero-title 700）；em 强调保留主题色、去衬线斜体 */
+h1.title{font-family:var(--sans);font-weight:700;line-height:1.1;letter-spacing:-.01em;}
+h1.title em,h2 em{font-style:normal;color:var(--accent);}
+.section-title{font-family:var(--sans);font-weight:700;font-size:clamp(2rem,4.4vw,3.4rem);
+  line-height:1.12;margin-top:1.1rem;}
+.lead{font-size:1.05rem;color:var(--text-dim);line-height:1.75;font-weight:300;}
+.section-sub{margin-top:1.3rem;max-width:640px;}
+
+/* 章节幽灵大数字（F3 品牌收敛：纯数字装饰位保留 Fraunces 展示字体） */
+.ghost{position:absolute;top:-1.2rem;right:-1rem;z-index:-1;user-select:none;pointer-events:none;
+  font-family:var(--serif);font-size:clamp(9rem,20vw,17rem);font-weight:300;line-height:1;
+  background:linear-gradient(180deg,rgba(45,212,191,.16),rgba(13,148,136,.03)); /* F1 品牌收敛：幽灵数字渐变改 Teal */
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}
+
+/* ---------- Hero ---------- */
+.hero{position:relative;z-index:2;min-height:100svh;
+  display:flex;align-items:center;padding:9rem 6vw 5rem;}
+.hero .wrap{max-width:1300px;}
+.hero .big{font-size:clamp(2.7rem,7.6vw,6.4rem);}
+.hero .lead{margin-top:2rem;max-width:660px;font-size:1.1rem;}
+.cta-row{margin-top:2.8rem;display:flex;gap:1rem;flex-wrap:wrap;align-items:center;}
+.btn-primary{
+  display:inline-flex;align-items:center;gap:.6em;cursor:pointer;
+  font-size:1rem;font-weight:600;letter-spacing:.02em;
+  /* F1 品牌收敛：主下载 CTA 保留橙（唯一暖色强调落点 ①：底色/描边/悬停） */
+  color:#141310;background:linear-gradient(135deg,var(--cta) 0%,#fdba74 55%,var(--cta-deep) 130%);
+  border:none;border-radius:999px;padding:1rem 2.1rem;
+  position:relative;overflow:hidden;
+  transition:transform .28s ease,box-shadow .28s ease;}
+.btn-primary::after{content:"";position:absolute;top:0;left:-70%;width:45%;height:100%;
+  background:linear-gradient(105deg,transparent,rgba(255,255,255,.5),transparent);
+  transform:skewX(-20deg);transition:left .6s ease;}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 10px 34px rgba(251,146,60,.32);}
+.btn-primary:hover::after{left:130%;}
+.btn-primary:focus-visible{outline:2px solid var(--cta);outline-offset:3px;}
+.btn-ghost{display:inline-flex;align-items:center;gap:.6em;text-decoration:none;
+  font-size:.95rem;color:var(--text-dim);border:1px solid var(--line-strong);
+  border-radius:999px;padding:1rem 1.8rem;transition:all .28s ease;}
+.btn-ghost:hover{border-color:rgba(45,212,191,.5);color:var(--text);background:var(--accent-soft);}
+.btn-ghost:focus-visible{outline:2px solid var(--accent);outline-offset:3px;}
+.hero-meta{margin-top:3rem;display:flex;gap:2.6rem;flex-wrap:wrap;}
+.hero-meta div{display:flex;flex-direction:column;gap:.35rem;}
+.hero-meta span{font-size:.72rem;letter-spacing:.22em;text-transform:uppercase;color:var(--text-faint);}
+.hero-meta b{font-family:var(--sans);font-weight:400;font-size:1.1rem;color:var(--text-dim);}
+.hero-rule{margin-top:2.6rem;height:1px;background:var(--line);max-width:560px;}
+.scroll-hint{position:absolute;bottom:2rem;left:50%;transform:translateX(-50%);
+  font-size:.72rem;letter-spacing:.3em;color:var(--text-faint);
+  display:flex;flex-direction:column;align-items:center;gap:.7rem;}
+.scroll-hint::after{content:"";width:1px;height:34px;
+  background:linear-gradient(180deg,var(--accent),transparent);animation:drip 2.2s ease infinite;}
+@keyframes drip{0%{transform:scaleY(0);transform-origin:top}45%{transform:scaleY(1);transform-origin:top}
+  55%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+/* ---------- 数字带 ---------- */
+.stats{position:relative;z-index:2;padding:4.5rem 0;border-top:1px solid var(--line);
+  border-bottom:1px solid var(--line);background:rgba(21,23,30,.42);}
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:2rem;}
+/* F1 品牌收敛：统计带大数字=关键数据，保留橙（唯一暖色强调落点 ②）；F3：数字位保留 Fraunces */
+.stat .num{font-family:var(--serif);font-size:clamp(2.4rem,4.6vw,3.9rem);font-weight:300;
+  color:var(--cta);line-height:1;}
+.stat .num small{font-size:.42em;color:var(--text-faint);}
+.stat .lab{margin-top:.9rem;color:var(--text-dim);font-size:.9rem;line-height:1.55;font-weight:300;}
+
+/* ---------- 章节容器 ---------- */
+.chapter-sec{position:relative;z-index:2;padding:7.5rem 6vw;}
+.chapter-sec.alt{background:rgba(21,23,30,.5);border-top:1px solid var(--line);border-bottom:1px solid var(--line);}
+.chapter-sec .wrap{max-width:var(--maxw);}
+
+/* 两栏 */
+.two-col{display:grid;grid-template-columns:1fr 1.06fr;gap:3.4rem;margin-top:2.8rem;align-items:start;}
+.list-style{list-style:none;margin-top:1.7rem;}
+.list-style li{position:relative;padding-left:1.8rem;margin-bottom:1.15rem;
+  color:var(--text-dim);line-height:1.7;font-weight:300;font-size:.97rem;}
+.list-style li::before{content:"";position:absolute;left:0;top:.68em;width:8px;height:8px;
+  border-radius:50%;background:var(--accent);opacity:.7;}
+.list-style li b{color:var(--text);font-weight:500;}
+
+/* ---------- 控制台演示窗 ---------- */
+.console{background:linear-gradient(180deg,#171a22,#14161d);
+  border:1px solid var(--line-strong);border-radius:14px;overflow:hidden;
+  box-shadow:0 24px 60px rgba(0,0,0,.45);}
+.console-bar{display:flex;align-items:center;gap:.5rem;padding:.75rem 1rem;
+  border-bottom:1px solid var(--line);background:rgba(255,255,255,.02);}
+.console-bar i{width:11px;height:11px;border-radius:50%;display:inline-block;}
+.console-bar i:nth-child(1){background:#e0655a;}
+.console-bar i:nth-child(2){background:#e0b25a;}
+.console-bar i:nth-child(3){background:#7ec48a;}
+.console-bar span{margin-left:auto;font-family:var(--mono);font-size:.7rem;
+  letter-spacing:.12em;color:var(--text-faint);}
+.console-body{padding:1.3rem 1.4rem 1.5rem;font-family:var(--mono);
+  font-size:.8rem;line-height:1.9;color:var(--text-dim);
+  min-height:330px;white-space:pre-wrap;word-break:break-all;}
+.console-body .c-cmd{color:var(--text);}
+.console-body .c-ok{color:var(--success);}
+.console-body .c-gold{color:var(--accent);}
+.console-body .c-warn{color:var(--accent-2);}
+.console-body .c-dim{color:var(--text-faint);}
+.caret{display:inline-block;width:.55em;height:1.05em;vertical-align:-.18em;
+  background:var(--accent);animation:blink 1s steps(1) infinite;}
+@keyframes blink{50%{opacity:0}}
+
+/* 三步条 */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem;margin-top:3rem;}
+.step{border:1px solid var(--line);border-radius:14px;padding:1.5rem 1.4rem;
+  background:linear-gradient(180deg,rgba(255,255,255,.025),rgba(255,255,255,.008));
+  transition:transform .35s ease,border-color .35s ease;}
+.step:hover{transform:translateY(-3px);border-color:rgba(45,212,191,.38);}
+/* F3 品牌收敛：步骤序号与小标题改无衬线 */
+.step .k{font-family:var(--sans);font-size:1.6rem;color:var(--accent);font-weight:300;}
+.step h3{font-family:var(--sans);font-weight:500;font-size:1.08rem;margin-top:.55rem;}
+.step p{font-size:.85rem;color:var(--text-dim);line-height:1.65;margin-top:.45rem;font-weight:300;}
+
+/* ---------- 设备扫描演示 ---------- */
+.scan-lab{margin-top:2.8rem;border:1px solid var(--line-strong);border-radius:16px;
+  background:var(--panel);overflow:hidden;}
+.scan-devices{display:flex;gap:.6rem;padding:1.1rem 1.3rem;flex-wrap:wrap;
+  border-bottom:1px solid var(--line);}
+.scan-devices .dv{font-size:.86rem;letter-spacing:.04em;color:var(--text-dim);cursor:pointer;
+  border:1px solid var(--line);background:transparent;border-radius:999px;
+  padding:.55rem 1.25rem;transition:all .25s ease;}
+.scan-devices .dv:hover{border-color:rgba(45,212,191,.45);color:var(--text);}
+.scan-devices .dv.is-on{color:#141310;background:linear-gradient(135deg,var(--accent),#5eead4);
+  border-color:transparent;font-weight:600;}
+.scan-devices .dv:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.scan-main{display:grid;grid-template-columns:1fr 1.35fr;min-height:300px;}
+.scan-side{padding:1.7rem 1.6rem;border-right:1px solid var(--line);
+  display:flex;flex-direction:column;gap:1rem;}
+.scan-side .hint-t{font-size:.74rem;letter-spacing:.22em;text-transform:uppercase;color:var(--text-faint);}
+.scan-side p{font-size:.88rem;color:var(--text-dim);line-height:1.75;font-weight:300;}
+.scan-progress{margin-top:auto;}
+.scan-progress .bar{height:5px;border-radius:3px;background:var(--line);overflow:hidden;}
+.scan-progress .bar i{display:block;height:100%;width:0;border-radius:3px;
+  background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .12s linear;}
+.scan-progress .pct{font-family:var(--mono);font-size:.72rem;color:var(--text-faint);margin-top:.5rem;}
+.scan-list{padding:1.4rem 1.5rem;display:flex;flex-direction:column;gap:.55rem;
+  max-height:340px;overflow-y:auto;}
+.ai-row{display:flex;align-items:center;gap:.9rem;padding:.72rem .95rem;
+  border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.018);
+  opacity:0;transform:translateY(10px);transition:opacity .45s ease,transform .45s ease,border-color .3s ease;}
+.ai-row.is-in{opacity:1;transform:translateY(0);}
+.ai-row:hover{border-color:rgba(56,189,248,.45);}
+.ai-row .dot{width:34px;height:34px;border-radius:10px;flex:none;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--sans);font-size:1rem;color:var(--accent);
+  background:var(--accent-soft);border:1px solid rgba(45,212,191,.25);}
+.ai-row .nm{font-size:.92rem;color:var(--text);}
+.ai-row .kd{font-family:var(--mono);font-size:.7rem;color:var(--text-faint);margin-top:.15rem;}
+.ai-row .st{margin-left:auto;font-family:var(--mono);font-size:.68rem;letter-spacing:.08em;
+  color:var(--accent-3);border:1px solid rgba(56,189,248,.35);border-radius:999px;
+  padding:.22rem .6rem;white-space:nowrap;}
+.scan-empty{margin:auto;text-align:center;color:var(--text-faint);
+  font-family:var(--mono);font-size:.8rem;line-height:2.2;}
+.scan-btn{margin-top:.2rem;cursor:pointer;border:1px solid rgba(45,212,191,.5);
+  background:var(--accent-soft);color:var(--accent);border-radius:10px;
+  padding:.75rem 1rem;font-size:.88rem;font-weight:500;letter-spacing:.04em;
+  transition:all .25s ease;}
+.scan-btn:hover:not(:disabled){background:rgba(45,212,191,.2);}
+.scan-btn:disabled{opacity:.45;cursor:wait;}
+.scan-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+.faq .a code{font-family:var(--mono);font-size:.82em;color:var(--accent);
+  background:var(--accent-soft);border:1px solid rgba(45,212,191,.25);border-radius:6px;
+  padding:.1em .45em;white-space:nowrap;}
+
+/* ---------- 卡片行 ---------- */
+.card-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1.2rem;margin-top:2.8rem;}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.025),rgba(255,255,255,.01));
+  border:1px solid var(--line);border-radius:14px;padding:1.7rem 1.5rem;
+  transition:transform .38s ease,border-color .38s ease,background .38s ease;}
+.card:hover{transform:translateY(-4px);border-color:rgba(45,212,191,.4);background:rgba(45,212,191,.03);}
+.card .ic{font-family:var(--sans);font-size:1.75rem;color:var(--accent);font-weight:400;}
+.card h3{font-family:var(--sans);font-weight:500;font-size:1.12rem;margin-top:.7rem;}
+.card p{font-size:.86rem;color:var(--text-dim);line-height:1.68;margin-top:.5rem;font-weight:300;}
+
+/* ---------- 下载区 ---------- */
+/* F1 品牌收敛：下载卡容器描边/辉光改 Teal，橙色只留给卡内 CTA 按钮 */
+.dl-card{margin-top:2.8rem;border:1px solid rgba(45,212,191,.3);border-radius:20px;
+  padding:3rem 2.6rem;position:relative;overflow:hidden;
+  background:
+    radial-gradient(90% 130% at 85% -10%,rgba(45,212,191,.13),transparent 55%),
+    radial-gradient(70% 120% at 0% 110%,rgba(56,189,248,.08),transparent 55%),
+    var(--panel);}
+.dl-card h3{font-family:var(--sans);font-weight:500;font-size:1.9rem;}
+.dl-card .ver{font-family:var(--mono);font-size:.78rem;color:var(--text-faint);margin-top:.5rem;}
+.dl-actions{margin-top:2rem;display:flex;gap:1rem;flex-wrap:wrap;align-items:center;}
+.dl-note{margin-top:1.6rem;display:flex;flex-wrap:wrap;gap:.5rem 1.6rem;
+  font-size:.8rem;color:var(--text-faint);}
+.dl-note span{display:inline-flex;align-items:center;gap:.45em;}
+.dl-note i{width:5px;height:5px;border-radius:50%;background:var(--accent);opacity:.65;display:inline-block;}
+.dl-os{margin-top:2.4rem;padding-top:1.6rem;border-top:1px dashed var(--line-strong);
+  display:flex;gap:2.4rem;flex-wrap:wrap;}
+.dl-os .os b{font-size:.9rem;color:var(--text-dim);font-weight:500;}
+.dl-os .os span{display:block;font-size:.74rem;color:var(--text-faint);margin-top:.25rem;}
+.web-keep{margin-top:2.2rem;font-size:.88rem;color:var(--text-dim);line-height:1.8;font-weight:300;}
+.web-keep a{color:var(--accent);text-decoration:none;border-bottom:1px solid rgba(45,212,191,.35);}
+.web-keep a:hover{border-bottom-color:var(--accent);}
+
+/* ---------- FAQ ---------- */
+.faq{margin-top:2.6rem;display:flex;flex-direction:column;gap:.9rem;max-width:820px;}
+details{border:1px solid var(--line);border-radius:13px;background:var(--panel);
+  overflow:hidden;transition:border-color .3s ease;}
+details[open]{border-color:rgba(45,212,191,.35);}
+summary{cursor:pointer;list-style:none;padding:1.15rem 1.4rem;
+  font-family:var(--sans);font-size:1.05rem;font-weight:500;
+  display:flex;align-items:center;justify-content:space-between;gap:1rem;}
+summary::-webkit-details-marker{display:none;}
+summary::after{content:"+";font-family:var(--sans);font-size:1.25rem;color:var(--accent);
+  transition:transform .3s ease;flex:none;}
+details[open] summary::after{transform:rotate(45deg);}
+details .a{padding:0 1.4rem 1.3rem;font-size:.9rem;color:var(--text-dim);
+  line-height:1.8;font-weight:300;}
+details .a b{color:var(--text);font-weight:500;}
+
+/* ---------- 页脚 ---------- */
+.foot{position:relative;z-index:2;margin-top:auto;border-top:1px solid var(--line);
+  background:rgba(14,15,19,.85);backdrop-filter:blur(10px);}
+.foot .wrap{display:flex;align-items:center;justify-content:space-between;gap:1.4rem;
+  padding:2.2rem 0;flex-wrap:wrap;}
+.foot .f-brand{font-family:var(--sans);font-size:1rem;color:var(--text-dim);}
+.foot .f-brand b{color:var(--accent);font-weight:500;}
+.foot nav{display:flex;gap:1.6rem;flex-wrap:wrap;}
+.foot nav a{font-size:.82rem;color:var(--text-dim);text-decoration:none;transition:color .25s ease;}
+.foot nav a:hover{color:var(--accent);}
+.foot .f-meta{font-family:var(--mono);font-size:.7rem;color:var(--text-faint);letter-spacing:.06em;}
+
+/* ---------- Toast ---------- */
+.toast{position:fixed;bottom:2rem;left:50%;transform:translate(-50%,16px);z-index:99;
+  background:var(--panel-2);border:1px solid rgba(45,212,191,.45);border-radius:12px;
+  padding:.85rem 1.4rem;font-size:.86rem;color:var(--text);max-width:min(88vw,480px);
+  text-align:center;line-height:1.6;box-shadow:0 14px 40px rgba(0,0,0,.5);
+  opacity:0;visibility:hidden;transition:opacity .3s ease,transform .3s ease,visibility .3s;}
+.toast.is-in{opacity:1;visibility:visible;transform:translate(-50%,0);}
+
+/* ---------- 滚动揭示 ---------- */
+.reveal{opacity:0;transform:translateY(20px);
+  transition:opacity .65s ease,transform .65s ease;}
+.reveal.is-in{opacity:1;transform:translateY(0);}
+.reveal[data-d="1"]{transition-delay:.08s;}
+.reveal[data-d="2"]{transition-delay:.16s;}
+.reveal[data-d="3"]{transition-delay:.24s;}
+.reveal[data-d="4"]{transition-delay:.32s;}
+
+/* ---------- 响应式 ---------- */
+@media (max-width:960px){
+  .two-col{grid-template-columns:1fr;gap:2.2rem;}
+  .scan-main{grid-template-columns:1fr;}
+  .scan-side{border-right:none;border-bottom:1px solid var(--line);}
+  .stat-grid{grid-template-columns:repeat(2,1fr);gap:1.6rem 2rem;}
+  .steps{grid-template-columns:1fr;gap:.9rem;}
+  .ghost{font-size:clamp(7rem,22vw,10rem);top:-.6rem;right:-.4rem;}
+}
+@media (max-width:760px){
+  .topbar{padding:.9rem 1.2rem;}
+  .topbar.is-scrolled{padding:.7rem 1.2rem;}
+  .top-nav{display:none;}
+  .chapter-sec{padding:5rem 6vw;}
+  .hero{padding:7.5rem 6vw 4.5rem;}
+  .hero-meta{gap:1.6rem;}
+  .btn-primary,.btn-ghost{width:100%;justify-content:center;}
+  .console-body{font-size:.72rem;min-height:300px;}
+  .dl-card{padding:2.2rem 1.5rem;}
+  .foot .wrap{flex-direction:column;align-items:flex-start;gap:1rem;}
+  .scroll-hint{display:none;}
+}
+/* 减弱动效偏好 */
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto;}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;
+    transition-duration:.01ms!important;}
+  .reveal{opacity:1;transform:none;}
+}
+</style>
+</head>
+<body>
+
+<canvas id="fluid" aria-hidden="true"></canvas>
+<div class="vignette" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+<div class="progress-top" aria-hidden="true"><i id="scrollBar"></i></div>
+
+<header class="topbar" id="topbar">
+  <a class="brand" href="#top">Fuo Tool <b>·</b> Desktop</a>
+  <nav class="top-nav" aria-label="页面导航">
+    <a href="#flagship" data-sec="flagship">AI 管理大师</a>
+    <a href="#scan" data-sec="scan">设备扫描</a>
+    <a href="#trust" data-sec="trust">交付与安全</a>
+    <a href="#faq" data-sec="faq">常见问题</a>
+  </nav>
+  <a class="pill" href="#download">下载桌面版</a>
+</header>
+
+<main id="top">
+
+  <!-- ============ HERO ============ -->
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow reveal is-in">Fuo Tool · Desktop Edition</p>
+      <h1 class="title big reveal is-in" data-d="1">让设备上的每一个 AI<br><em>听你调遣</em></h1>
+      <p class="lead reveal is-in" data-d="2">
+        全新桌面版带来旗舰功能「AI 管理大师」：扫描电脑上已有的 AI——豆包、DeepSeek、Kimi、ChatGPT、通义千问等客户端与网页版，
+        一句话同时投喂；回复与截图进度实时回流，成果文件自动归档回传。
+      </p>
+      <div class="cta-row reveal is-in" data-d="3">
+        <button class="btn-primary" type="button" data-download>
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4.5 20h15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          下载 Windows 版
+        </button>
+        <a class="btn-ghost" href="#flagship">了解 AI 管理大师
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" aria-hidden="true"><path d="M12 4v15m0 0 6-6m-6 6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+      </div>
+      <div class="hero-rule reveal is-in" data-d="4"></div>
+      <div class="hero-meta reveal is-in" data-d="4">
+        <div><span>当前版本</span><b>v1.0.0 · 源码尝鲜已开放</b></div>
+        <div><span>支持平台</span><b>Windows 10 及以上</b></div>
+        <div><span>分发方式</span><b>源码包 · Python 3.10+</b></div>
+        <div><span>价格</span><b>免费使用</b></div>
+      </div>
+    </div>
+    <div class="scroll-hint" aria-hidden="true">向下滚动</div>
+  </section>
+
+  <!-- ============ 数字带 ============ -->
+  <section class="stats" aria-label="核心数字">
+    <div class="wrap stat-grid">
+      <div class="stat reveal"><div class="num"><span data-count="29">0</span><small>种</small></div>
+        <div class="lab">内置识别的主流 AI：豆包、DeepSeek、Kimi、ChatGPT……识别不了的窗口可手动绑定。</div></div>
+      <div class="stat reveal" data-d="1"><div class="num"><span data-count="3">0</span><small>类</small></div>
+        <div class="lab">设备扫描全覆盖：PC、iPhone、Android 逐台识别已装 AI。</div></div>
+      <div class="stat reveal" data-d="2"><div class="num"><span data-count="17">0</span><small>款</small></div>
+        <div class="lab">网页版全套工具随身携带，同一账号数据互通。</div></div>
+      <div class="stat reveal" data-d="3"><div class="num"><span data-count="100">0</span><small>%</small></div>
+        <div class="lab">扫描与调度在本机完成，不经任何第三方服务器中转。</div></div>
+    </div>
+  </section>
+
+  <!-- ============ 01 · AI 管理大师 ============ -->
+  <section class="chapter-sec" id="flagship">
+    <div class="wrap">
+      <span class="ghost" aria-hidden="true">01</span>
+      <p class="eyebrow reveal">01 / Flagship · AI 管理大师</p>
+      <h2 class="section-title reveal" data-d="1">一个对话框，<em>调度所有 AI</em></h2>
+      <div class="two-col">
+        <div class="reveal" data-d="2">
+          <p class="lead">
+            AI 管理大师是 Fuo Tool 的全站最强功能——它不替你干活，它指挥你已经拥有的每一个 AI 替你干活。
+            你只需要用一句话说出目标，大师负责拆解任务、分派智能体、盯进度、收成果。
+          </p>
+          <ul class="list-style">
+            <li><b>跨应用指挥：</b>豆包、DeepSeek、Kimi、ChatGPT……扫描到的 AI 都可被牵动，能力互补、各司其职。</li>
+            <li><b>自然语言下指令：</b>「把周报整理成 PPT 大纲，英文文案交给豆包润色」——大师自动拆解、分派、跟进。</li>
+            <li><b>消息回传：</b>每个 AI 的回复实时汇总在同一条时间线，配合 3 秒一帧的截图回流，谁在干什么、进展到哪，一目了然。</li>
+            <li><b>文件交付：</b>产出的文档、图片、表格按日期自动归档落盘，打开即用。</li>
+          </ul>
+        </div>
+        <div class="reveal" data-d="3">
+          <div class="console" role="img" aria-label="AI 管理大师调度演示">
+            <div class="console-bar" aria-hidden="true"><i></i><i></i><i></i><span>AI MASTER · CONSOLE</span></div>
+            <div class="console-body" id="demoBody"></div>
+          </div>
+        </div>
+      </div>
+      <div class="steps">
+        <div class="step reveal"><span class="k">①</span><h3>扫描</h3><p>选择设备类型（PC / 手机），大师扫出设备上已装好的 AI，一键全部纳入编制。</p></div>
+        <div class="step reveal" data-d="1"><span class="k">②</span><h3>指挥</h3><p>一句话下达目标，大师拆解任务并分派给最合适的智能体，并行开工。</p></div>
+        <div class="step reveal" data-d="2"><span class="k">③</span><h3>收货</h3><p>消息实时回传、文件自动归档。不满意？随时让大师返工或换「人」重做。</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 02 · 设备扫描 ============ -->
+  <section class="chapter-sec alt" id="scan">
+    <div class="wrap">
+      <span class="ghost" aria-hidden="true">02</span>
+      <p class="eyebrow reveal">02 / Scan · 设备扫描</p>
+      <h2 class="section-title reveal" data-d="1">先看清楚，<em>你有哪些 AI</em></h2>
+      <p class="lead section-sub reveal" data-d="2">
+        扫描功能常驻大师左侧：每次扫描自选设备类型——PC、或手机（再选 iPhone / Android），
+        扫出设备上已经装好的 AI，连同可牵动的能力一并列出。下面是真实交互的演示，点「开始扫描」试试。
+      </p>
+      <div class="scan-lab reveal" data-d="3">
+        <div class="scan-devices" role="tablist" aria-label="选择设备类型">
+          <button class="dv is-on" type="button" role="tab" aria-selected="true" data-device="pc">PC</button>
+          <button class="dv" type="button" role="tab" aria-selected="false" data-device="iphone">iPhone</button>
+          <button class="dv" type="button" role="tab" aria-selected="false" data-device="android">Android</button>
+        </div>
+        <div class="scan-main">
+          <div class="scan-side">
+            <span class="hint-t" id="scanHint">设备扫描 · PC</span>
+            <p id="scanDesc">PC 端会枚举本机安装的桌面客户端、浏览器常驻网页版与本地模型运行时。</p>
+            <button class="scan-btn" type="button" id="scanBtn">开始扫描</button>
+            <div class="scan-progress">
+              <div class="bar"><i id="scanBar"></i></div>
+              <div class="pct" id="scanPct">idle</div>
+            </div>
+          </div>
+          <div class="scan-list" id="scanList" aria-live="polite">
+            <div class="scan-empty" id="scanEmpty">// 尚未扫描<br>点击左侧「开始扫描」</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 03 · 交付与安全 ============ -->
+  <section class="chapter-sec" id="trust">
+    <div class="wrap">
+      <span class="ghost" aria-hidden="true">03</span>
+      <p class="eyebrow reveal">03 / Trust · 交付与安全</p>
+      <h2 class="section-title reveal" data-d="1">干的活，<em>看得见摸得着</em></h2>
+      <p class="lead section-sub reveal" data-d="2">
+        大师不只回你一句话：过程可追溯、成果可验收、数据不出你的设备。这四件事，我们写进了设计里。
+      </p>
+      <div class="card-row">
+        <div class="card reveal"><div class="ic">✉</div><h3>消息回传</h3><p>所有智能体的回复汇总到统一时间线，带任务标签与状态徽标，随时翻阅核对。</p></div>
+        <div class="card reveal" data-d="1"><div class="ic">⤓</div><h3>文件交付</h3><p>文档、图片、表格自动保存到指定文件夹，按「日期 / 任务」双层归档，不再满屏找文件。</p></div>
+        <div class="card reveal" data-d="2"><div class="ic">⇄</div><h3>账号互通</h3><p>与网页版共用同一 Fuo 账号：云笔记、办公集数据无缝衔接，两端都是家。</p></div>
+        <div class="card reveal" data-d="3"><div class="ic">⬡</div><h3>本地优先</h3><p>扫描与调度全部在本机完成，不经第三方服务器中转；卸载即走，不留尾巴。</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 04 · 下载 ============ -->
+  <section class="chapter-sec alt" id="download">
+    <div class="wrap">
+      <span class="ghost" aria-hidden="true">04</span>
+      <p class="eyebrow reveal">04 / Download · 获取桌面版</p>
+      <h2 class="section-title reveal" data-d="1">把管理大师<em>装进电脑</em></h2>
+      <div class="dl-card reveal" data-d="2">
+        <h3>Fuo Tool 桌面版 · Windows</h3>
+        <p class="ver">v1.0.0 · 源码包 55 KB · 正式安装包打磨中 · 免费使用</p>
+        <div class="dl-actions">
+          <a class="btn-primary" id="dl-src" href="#" rel="noopener">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4.5 20h15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            下载尝鲜源码包（v1.0.0）
+          </a>
+          <span class="ver" style="margin-top:0">Windows 10 / 11 · x64 · Python 3.10+</span>
+        </div>
+        <div class="dl-note">
+          <span><i></i>解压后 pip install -r requirements.txt</span>
+          <span><i></i>python main.py 直接启动</span>
+          <span><i></i>build.bat 可自行打包 exe</span>
+          <span><i></i>纯本地运行 · 无需账号即可扫描</span>
+        </div>
+        <div class="dl-os">
+          <div class="os"><b>macOS</b><span>适配打磨中 · 敬请期待</span></div>
+          <div class="os"><b>Linux</b><span>规划中 · 敬请期待</span></div>
+          <div class="os"><b>手机端</b><span>配套扫描助手规划中</span></div>
+        </div>
+        <p class="web-keep">
+          网页版 17 款工具继续在线可用、数据互通：
+          <a href="../drive/" id="lk-drive">打开 Fuo Tools 网页版</a> ·
+          <a href="../main/" id="lk-main">登录 / 注册</a>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FAQ ============ -->
+  <section class="chapter-sec" id="faq">
+    <div class="wrap">
+      <p class="eyebrow reveal">FAQ · 常见问题</p>
+      <h2 class="section-title reveal" data-d="1">下载之前，<em>你想知道的</em></h2>
+      <div class="faq">
+        <details class="reveal" data-d="1">
+          <summary>AI 管理大师为什么在网页上用不了？</summary>
+          <div class="a">浏览器的安全沙箱不允许网页枚举或操控你电脑、手机上安装的应用——这正是我们做桌面版的原因。
+            只有真正的本地程序才能安全地「扫描设备上的 AI」并牵动它们干活。网页端保留入口，完整体验请下载桌面版。</div>
+        </details>
+        <details class="reveal" data-d="2">
+          <summary>我的账号和数据在网页版与桌面版通用吗？</summary>
+          <div class="a">通用。桌面版与网页版共用同一 Fuo 账号体系（Supabase）：
+            云笔记、办公集待办、习惯打卡与番茄钟数据两端实时同步，登录即用，无需重复注册。</div>
+        </details>
+        <details class="reveal" data-d="3">
+          <summary>扫描手机上的 AI 是怎么做到的？</summary>
+          <div class="a">扫描手机需在「设备类型」中选择 iPhone 或 Android，并保持手机与电脑在同一网络，
+            按大师给出的指引完成一次配对授权即可。整个过程点对点进行，不经云端。</div>
+        </details>
+        <details class="reveal" data-d="4">
+          <summary>支持哪些智能体？没在列表里的怎么办？</summary>
+          <div class="a">内置 29 种主流 AI 的识别与适配：豆包、DeepSeek、Kimi、ChatGPT、通义千问、腾讯元宝、文心一言、讯飞星火、Claude 等；
+            识别不了的窗口可手动绑定（自动定位输入框与发送键），一样能牵动。没有适配的也欢迎反馈，排期透明。</div>
+        </details>
+        <details class="reveal" data-d="5">
+          <summary>源码包怎么跑？不想装 Python 怎么办？</summary>
+          <div class="a">解压后进入目录，执行 <code>pip install -r requirements.txt</code>，再运行 <code>python main.py</code> 即可打开管理大师；
+            想要绿色单文件 exe，双击 <code>build.bat</code> 用 PyInstaller 自动打包。不熟悉 Python 的用户建议等正式安装包（打磨中）。</div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span class="f-brand">Fuo Tools <b>·</b> 桌面版下载页</span>
+    <nav aria-label="站点链接">
+      <a href="../drive/" id="lk-drive2">网页版工作台</a>
+      <a href="../main/" id="lk-main2">登录 / 注册</a>
+      <a href="#top">回到顶部</a>
+    </nav>
+    <span class="f-meta">© 2025 Fuo Tools · web v1.1.1 · desktop v1.0.0 源码尝鲜开放</span>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* =====================================================
+ * Fuo Tool 下载页交互
+ * 下载地址发布后：把 DOWNLOAD_URL 填上直链即可全局生效
+ * ===================================================== */
+(function () {
+  'use strict';
+
+  /* ---------- 下载地址（自适应沙盒预览 / 线上根路径） ----------
+   * 沙盒预览（路径含 /fuo/）：站点根 = /fuo/ 前缀；线上部署在仓库根目录。 */
+  var SITE_ROOT = (function () {
+    var p = window.location.pathname;
+    var i = p.indexOf('/fuo/');
+    return i !== -1 ? p.slice(0, i) : '';
+  })();
+  var SRC_URL = SITE_ROOT + '/download/fuo-ai-manager-v1.0.0-src.zip';
+
+  var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var $ = function (s) { return document.querySelector(s); };
+
+  /* ---------- 沙盒 / 线上路径自适应（与全站 config.js 同规则） ---------- */
+  (function fixLinks() {
+    var p = window.location.pathname;
+    var i = p.indexOf('/fuo/');
+    var base = i !== -1 ? p.slice(0, i) + '/fuo' : '';
+    var suffix = base ? '/index.html' : '/';
+    [['lk-drive', '/drive'], ['lk-main', '/main'], ['lk-drive2', '/drive'], ['lk-main2', '/main']]
+      .forEach(function (pair) {
+        var el = document.getElementById(pair[0]);
+        if (el) el.href = base + pair[1] + suffix;
+      });
+  })();
+
+  /* ---------- Toast ---------- */
+  var toastEl = $('#toast'), toastT = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('is-in');
+    clearTimeout(toastT);
+    toastT = setTimeout(function () { toastEl.classList.remove('is-in'); }, 3400);
+  }
+
+  /* ---------- 下载按钮 ----------
+   * 主按钮 = 尝鲜源码包（已开放直链）；
+   * 正式 exe 安装包发布后，把 SRC_URL 换成 exe 直链即可。 */
+  var srcBtn = document.getElementById('dl-src');
+  if (srcBtn) {
+    srcBtn.setAttribute('href', SRC_URL);
+    srcBtn.setAttribute('download', 'fuo-ai-manager-v1.0.0-src.zip');
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-download]'), function (btn) {
+    btn.addEventListener('click', function () {
+      if (srcBtn) {
+        window.location.href = SRC_URL;
+        return;
+      }
+      toast('正式安装包打磨中：可先下载「尝鲜源码包」，解压即用。');
+    });
+  });
+
+  /* ---------- 顶栏：滚动态 + 滚动进度 ---------- */
+  var topbar = $('#topbar'), scrollBar = $('#scrollBar'), ticking = false;
+  function onScroll() {
+    var y = window.scrollY || document.documentElement.scrollTop;
+    topbar.classList.toggle('is-scrolled', y > 40);
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    scrollBar.style.width = (max > 0 ? (y / max * 100) : 0) + '%';
+    ticking = false;
+  }
+  window.addEventListener('scroll', function () {
+    if (!ticking) { ticking = true; requestAnimationFrame(onScroll); }
+  }, { passive: true });
+  onScroll();
+
+  /* ---------- 导航高亮 ---------- */
+  var navLinks = document.querySelectorAll('.top-nav a');
+  var secObs = new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) {
+      if (!en.isIntersecting) return;
+      Array.prototype.forEach.call(navLinks, function (a) {
+        a.classList.toggle('is-active', a.getAttribute('data-sec') === en.target.id);
+      });
+    });
+  }, { rootMargin: '-38% 0px -55% 0px' });
+  ['flagship', 'scan', 'trust', 'faq'].forEach(function (id) {
+    var s = document.getElementById(id);
+    if (s) secObs.observe(s);
+  });
+
+  /* ---------- 滚动揭示 ---------- */
+  var revObs = new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) {
+      if (en.isIntersecting) { en.target.classList.add('is-in'); revObs.unobserve(en.target); }
+    });
+  }, { threshold: 0.14 });
+  Array.prototype.forEach.call(document.querySelectorAll('.reveal:not(.is-in)'), function (el) { revObs.observe(el); });
+
+  /* ---------- 数字滚动 ---------- */
+  var cntObs = new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) {
+      if (!en.isIntersecting) return;
+      cntObs.unobserve(en.target);
+      var el = en.target, target = parseInt(el.getAttribute('data-count'), 10) || 0;
+      if (REDUCED) { el.textContent = String(target); return; }
+      var t0 = null, dur = 1100;
+      function tick(ts) {
+        if (!t0) t0 = ts;
+        var k = Math.min(1, (ts - t0) / dur);
+        k = 1 - Math.pow(1 - k, 3);
+        el.textContent = String(Math.round(target * k));
+        if (k < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    });
+  }, { threshold: 0.6 });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-count]'), function (el) { cntObs.observe(el); });
+
+  /* =====================================================
+   * 流体粒子背景（参考稿增强版：DPR 适配 / 指针避让 / 可见性暂停）
+   * ===================================================== */
+  (function fluid() {
+    var canvas = $('#fluid');
+    if (!canvas) return;
+    var ctx = canvas.getContext('2d');
+    var w = 0, h = 0, dpr = 1, particles = [];
+    var COLORS = ['rgba(45,212,191,', 'rgba(13,148,136,', 'rgba(56,189,248,']; /* F1 品牌收敛：流体粒子改 Teal 系 */
+    var ptr = { x: -9999, y: -9999 };
+    var running = true;
+
+    function resize() {
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      w = window.innerWidth; h = window.innerHeight;
+      canvas.width = w * dpr; canvas.height = h * dpr;
+      canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var count = Math.min(70, Math.floor(w * h / 26000));
+      particles = Array.from({ length: count }, function () {
+        return {
+          x: Math.random() * w, y: Math.random() * h,
+          vx: (Math.random() - .5) * .25, vy: (Math.random() - .5) * .25,
+          r: Math.random() * 1.8 + .4,
+          c: COLORS[Math.floor(Math.random() * 3)],
+          ox: 0, oy: 0
+        };
+      });
+    }
+
+    window.addEventListener('resize', resize);
+    window.addEventListener('pointermove', function (e) { ptr.x = e.clientX; ptr.y = e.clientY; }, { passive: true });
+    document.addEventListener('visibilitychange', function () {
+      running = !document.hidden;
+      if (running) requestAnimationFrame(draw);
+    });
+
+    function draw() {
+      if (!running) return;
+      ctx.clearRect(0, 0, w, h);
+      for (var i = 0; i < particles.length; i++) {
+        var p = particles[i];
+        p.x += p.vx; p.y += p.vy;
+        if (p.x < 0) p.x = w; if (p.x > w) p.x = 0;
+        if (p.y < 0) p.y = h; if (p.y > h) p.y = 0;
+        /* 指针附近轻微避让 */
+        var dx = p.x - ptr.x, dy = p.y - ptr.y;
+        var d2 = dx * dx + dy * dy;
+        if (d2 < 16900 && d2 > 0.01) {
+          var d = Math.sqrt(d2);
+          p.ox += (dx / d) * (1 - d / 130) * .6;
+          p.oy += (dy / d) * (1 - d / 130) * .6;
+        }
+        p.ox *= .92; p.oy *= .92;
+        ctx.beginPath();
+        ctx.arc(p.x + p.ox, p.y + p.oy, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = p.c + '0.12)';
+        ctx.fill();
+      }
+      /* 连线 */
+      for (var a = 0; a < particles.length; a++) {
+        for (var b = a + 1; b < particles.length; b++) {
+          var pa = particles[a], pb = particles[b];
+          var ddx = (pa.x + pa.ox) - (pb.x + pb.ox);
+          var ddy = (pa.y + pa.oy) - (pb.y + pb.oy);
+          var dd = Math.sqrt(ddx * ddx + ddy * ddy);
+          if (dd < 120) {
+            ctx.beginPath();
+            ctx.moveTo(pa.x + pa.ox, pa.y + pa.oy);
+            ctx.lineTo(pb.x + pb.ox, pb.y + pb.oy);
+            ctx.strokeStyle = 'rgba(45,212,191,' + (0.06 * (1 - dd / 120)) + ')';
+            ctx.lineWidth = .6;
+            ctx.stroke();
+          }
+        }
+      }
+      requestAnimationFrame(draw);
+    }
+
+    resize();
+    if (REDUCED) {
+      /* 静态渲染一帧 */
+      running = true; draw(); running = false;
+    } else {
+      draw();
+    }
+  })();
+
+  /* =====================================================
+   * AI 管理大师 · 控制台自动演示（打字机循环）
+   * ===================================================== */
+  (function demo() {
+    var body = $('#demoBody');
+    if (!body) return;
+    var LINES = [
+      { t: '$ fuo scan --device pc', c: 'c-cmd' },
+      { t: '✓ 已发现 6 个 AI · 豆包 / DeepSeek / Kimi / ChatGPT / 通义千问 / Claude', c: 'c-ok' },
+      { t: ' ', c: 'c-dim' },
+      { t: '$ fuo run "把周报.docx 整理成 PPT 大纲，英文文案交给豆包润色"', c: 'c-cmd' },
+      { t: '⧗ 任务拆解完成 · 3 个子任务已分派 · 截图回流 3 秒一帧', c: 'c-warn' },
+      { t: '  ├─ DeepSeek …… 解析文档结构', c: 'c-dim' },
+      { t: '  ├─ 通义千问 …… 撰写中文大纲', c: 'c-dim' },
+      { t: '  └─ 豆包     …… 润色英文文案', c: 'c-dim' },
+      { t: '✓ DeepSeek 完成 · outline.md（2.4 KB）', c: 'c-ok' },
+      { t: '✓ 通义千问 完成 · 大纲 v1 · 3 章 12 节', c: 'c-ok' },
+      { t: '✓ 豆包     完成 · copy_en.md（1.1 KB）', c: 'c-ok' },
+      { t: '✉ 交付完成：3 个文件已归档至 ~/FuoTool/交付/今天/', c: 'c-gold' }
+    ];
+    var PAUSE_AFTER = { 1: 900, 7: 500, 11: 3200 };
+
+    function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+
+    if (REDUCED) {
+      body.innerHTML = LINES.map(function (l) {
+        return '<span class="' + l.c + '">' + esc(l.t) + '</span>';
+      }).join('\n');
+      return;
+    }
+
+    var li = 0, ci = 0, cur = null;
+    function step() {
+      if (li >= LINES.length) { setTimeout(reset, 2600); return; }
+      var line = LINES[li];
+      if (!cur) {
+        if (li > 0) body.appendChild(document.createTextNode('\n'));
+        cur = document.createElement('span');
+        cur.className = line.c;
+        body.appendChild(cur);
+        var caret = document.createElement('span');
+        caret.className = 'caret';
+        body.appendChild(caret);
+        cur._caret = caret;
+      }
+      cur.textContent = line.t.slice(0, ++ci);
+      if (ci >= line.t.length) {
+        if (cur._caret) body.removeChild(cur._caret);
+        cur = null; ci = 0; li++;
+        setTimeout(step, PAUSE_AFTER[li - 1] || (line.c === 'c-cmd' ? 260 : 90));
+        return;
+      }
+      setTimeout(step, line.c === 'c-cmd' ? 26 : 12);
+    }
+    function reset() {
+      body.innerHTML = ''; li = 0; ci = 0; cur = null;
+      var caret0 = document.createElement('span');
+      caret0.className = 'caret';
+      body.appendChild(caret0);
+      setTimeout(function () { if (caret0.parentNode) body.removeChild(caret0); step(); }, 420);
+    }
+    var started = false;
+    var demoObs = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting && !started) { started = true; demoObs.disconnect(); step(); }
+      });
+    }, { threshold: 0.25 });
+    demoObs.observe(body);
+  })();
+
+  /* =====================================================
+   * 设备扫描演示：PC / iPhone / Android
+   * ===================================================== */
+  (function scanLab() {
+    var DEVICES = {
+      pc: {
+        hint: '设备扫描 · PC',
+        desc: 'PC 端会枚举本机安装的桌面客户端、浏览器常驻网页版与本地模型运行时。',
+        list: [
+          { n: '豆包', k: 'desktop · 客户端' },
+          { n: 'DeepSeek', k: 'web · 浏览器网页版' },
+          { n: 'Kimi', k: 'desktop · 客户端' },
+          { n: 'ChatGPT', k: 'web · 网页版已登录' },
+          { n: '通义千问', k: 'desktop · 客户端' },
+          { n: 'Claude Desktop', k: 'desktop · 客户端' },
+          { n: 'Cursor', k: 'editor · AI 编辑器' },
+          { n: 'Ollama', k: 'runtime · 本地模型 ×3' }
+        ]
+      },
+      iphone: {
+        hint: '设备扫描 · iPhone',
+        desc: 'iPhone 需与电脑同一网络并完成一次配对授权，即可枚举已安装的 AI 应用。',
+        list: [
+          { n: 'Doubao', k: 'app · 豆包' },
+          { n: 'Qwen', k: 'app · 通义千问' },
+          { n: 'Kimi', k: 'app · 智能助手' },
+          { n: 'ChatGPT', k: 'app · iOS 版' },
+          { n: 'Claude', k: 'app · iOS 版' },
+          { n: '文心一言', k: 'app · iOS 版' }
+        ]
+      },
+      android: {
+        hint: '设备扫描 · Android',
+        desc: 'Android 通过本机配对通道枚举已安装 AI 应用与其暴露给系统的智能体接口。',
+        list: [
+          { n: 'Doubao', k: 'app · 豆包' },
+          { n: 'Qwen', k: 'app · 通义千问' },
+          { n: 'AutoClaw', k: 'app · 安卓版' },
+          { n: '讯飞星火', k: 'app · Spark' },
+          { n: 'ChatGPT', k: 'app · Android 版' },
+          { n: 'Gemini', k: 'app · Google' },
+          { n: '文心一言', k: 'app · Android 版' }
+        ]
+      }
+    };
+
+    var curDev = 'pc';
+    var busy = false;
+    var btn = $('#scanBtn'), list = $('#scanList'), bar = $('#scanBar'),
+      pct = $('#scanPct'), hint = $('#scanHint'), desc = $('#scanDesc');
+
+    function renderEmpty() {
+      list.innerHTML = '';
+      var empty = document.createElement('div');
+      empty.className = 'scan-empty';
+      empty.innerHTML = '// 尚未扫描<br>点击左侧「开始扫描」';
+      list.appendChild(empty);
+      bar.style.width = '0';
+      pct.textContent = 'idle';
+    }
+
+    Array.prototype.forEach.call(document.querySelectorAll('.scan-devices .dv'), function (tab) {
+      tab.addEventListener('click', function () {
+        if (busy || tab.getAttribute('data-device') === curDev) return;
+        curDev = tab.getAttribute('data-device');
+        Array.prototype.forEach.call(document.querySelectorAll('.scan-devices .dv'), function (t) {
+          var on = t === tab;
+          t.classList.toggle('is-on', on);
+          t.setAttribute('aria-selected', String(on));
+        });
+        var d = DEVICES[curDev];
+        hint.textContent = d.hint;
+        desc.textContent = d.desc;
+        renderEmpty();
+      });
+    });
+
+    /* 组装一条结果行（扫描过程与收尾共用） */
+    function buildRow(ai) {
+      var row = document.createElement('div');
+      row.className = 'ai-row';
+      var dot = document.createElement('span');
+      dot.className = 'dot'; dot.textContent = ai.n[0];
+      var meta = document.createElement('div');
+      var nm = document.createElement('div');
+      nm.className = 'nm'; nm.textContent = ai.n;
+      var kd = document.createElement('div');
+      kd.className = 'kd'; kd.textContent = ai.k;
+      meta.appendChild(nm); meta.appendChild(kd);
+      var st = document.createElement('span');
+      st.className = 'st'; st.textContent = '可牵动';
+      row.appendChild(dot); row.appendChild(meta); row.appendChild(st);
+      return row;
+    }
+
+    btn.addEventListener('click', function () {
+      if (busy) return;
+      busy = true;
+      btn.disabled = true;
+      btn.textContent = '扫描中…';
+      list.innerHTML = '';
+      bar.style.width = '0';
+      pct.textContent = 'arming…';
+
+      var d = DEVICES[curDev];
+      var N = d.list.length;
+
+      /* 无动画偏好：一次性全部亮起，跳过节奏演出 */
+      if (REDUCED) {
+        d.list.forEach(function (ai) {
+          var row = buildRow(ai);
+          row.classList.add('is-in');
+          list.appendChild(row);
+        });
+        bar.style.width = '100%';
+        pct.textContent = 'done · ' + N + ' found';
+        busy = false;
+        btn.disabled = false;
+        btn.textContent = '重新扫描';
+        return;
+      }
+
+      /* =====================================================
+       * 节奏化扫描：快扫（大步跳跃）→ 深扫（慢慢磨）→ 停顿（屏息等待）
+       * 停顿段附近最容易出现发现——像真实扫描那样「一顿一冒」。
+       * 每个 AI 有一个隐藏的发现阈值（带抖动），进度越过即冒出。
+       * ===================================================== */
+      var prog = 0;         // 当前进度 0~100
+      var found = 0;        // 已冒出的 AI 数
+      var stag = 0;         // 同帧多发现时的错峰序号
+      var marks = [];
+      for (var i = 0; i < N; i++) {
+        /* 阈值均匀铺开 + 抖动，整体落在 5% ~ 96% */
+        marks.push(Math.max(5, Math.min(96, (i + 0.45 + Math.random() * 0.55) / N * 100)));
+      }
+
+      function spawn() {
+        while (found < N && prog >= marks[found]) {
+          (function (ai, delay) {
+            var row = buildRow(ai);
+            list.appendChild(row);
+            setTimeout(function () { row.classList.add('is-in'); }, 40 + delay * 240);
+          })(d.list[found], stag++);
+          found++;
+        }
+      }
+
+      function finish() {
+        /* 补亮尚未冒出的（兜底，理论上极少发生） */
+        while (found < N) {
+          (function (ai, delay) {
+            var row = buildRow(ai);
+            list.appendChild(row);
+            setTimeout(function () { row.classList.add('is-in'); }, 60 + delay * 220);
+          })(d.list[found], stag++);
+          found++;
+        }
+        bar.style.width = '100%';
+        pct.textContent = 'done · ' + N + ' found';
+        setTimeout(function () {
+          busy = false;
+          btn.disabled = false;
+          btn.textContent = '重新扫描';
+        }, 700);
+      }
+
+      /* 一轮 = 选一种节奏段，段内按各自步长推进；段间短暂换气 */
+      function step() {
+        if (prog >= 99.5) { finish(); return; }
+
+        /* 即将触发新发现时提高「停顿」概率 → 停顿冒 AI */
+        var pendingNear = found < N && prog >= marks[found] - 6;
+        var roll = Math.random();
+        var type, steps, lo, hi, sLo, sHi;
+        if (roll < (pendingNear ? 0.32 : 0.40)) {
+          type = 'sweep'; steps = 2 + ((Math.random() * 3) | 0);
+          lo = 60; hi = 115; sLo = 2.6; sHi = 4.6;        // 快扫：大步快进
+        } else if (roll < (pendingNear ? 0.62 : 0.76)) {
+          type = 'deep'; steps = 2 + ((Math.random() * 2) | 0);
+          lo = 150; hi = 290; sLo = 0.8; sHi = 1.8;       // 深扫：磨蹭推进
+        } else {
+          type = 'hold'; steps = 1;
+          lo = 430; hi = 900; sLo = 0.1; sHi = 0.5;       // 停顿：几乎不动
+        }
+
+        var label = type === 'sweep' ? 'fast sweep'
+                  : type === 'deep' ? 'deep scan'
+                  : 'listening';
+        var k = 0;
+
+        (function next() {
+          prog = Math.min(99.6, prog + sLo + Math.random() * (sHi - sLo));
+          bar.style.width = prog.toFixed(1) + '%';
+          pct.textContent = label + ' · ' + Math.floor(prog) + '% · ' + found + '/' + N;
+          spawn();
+          k++;
+          if (k < steps && prog < 99.5) {
+            setTimeout(next, lo + Math.random() * (hi - lo));
+            return;
+          }
+          /* 停顿段收尾：若阈值就差临门一脚，推进越过它 → 冒出 */
+          if (type === 'hold' && found < N && prog >= marks[found] - 1.5) {
+            prog = Math.min(99.6, marks[found] + Math.random() * 0.8);
+            bar.style.width = prog.toFixed(1) + '%';
+            pct.textContent = label + ' · ' + Math.floor(prog) + '% · ' + found + '/' + N;
+            spawn();
+          }
+          setTimeout(step, 70 + Math.random() * 120);
+        })();
+      }
+
+      setTimeout(step, 260);
+    });
+  })();
+
+  /* v0.9.5：全站反馈挂件（右下角悬浮按钮，脚本自带样式与 SDK 惰性加载） */
+})();
+
+</script>
+
+<!-- v0.9.5：全站反馈挂件（/drive 共享组件，/aimanager 无需 config.js） -->
+<script src="../drive/assets/js/feedback.js?v=3" data-fb-js></script>
+</body>
+</html>

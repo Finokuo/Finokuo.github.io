@@ -659,9 +659,9 @@
       });
     });
 
-    // v0.9：AI 管理大师 → /fuotool/ 桌面版下载页（网页端只做下载引导）
-    document.querySelectorAll('[data-fuotool-link]').forEach(function (a) {
-      if (PATHS.FUOTOOL) a.href = PATHS.FUOTOOL;
+    // v0.9：AI 管理大师 → /aimanager/ 桌面版下载页（v1.0.0 由 /fuotool/ 更名，网页端只做下载引导）
+    document.querySelectorAll('[data-aimanager-link]').forEach(function (a) {
+      if (PATHS.AIMANAGER) a.href = PATHS.AIMANAGER;
     });
 
     // v0.9：点头像直达个人展示页 /drive/u/?u=<username>

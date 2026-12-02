@@ -28,13 +28,13 @@ window.FUO_PATHS = {
   SETTINGS: window.FUO_BASE + '/drive/settings' + window.FUO_SUFFIX,
   // v0.8：办公集 / 回收站 / 公开笔记页 / 公开主页
   OFFICE: window.FUO_BASE + '/drive/office' + window.FUO_SUFFIX,
-  // v0.9.4：温故知新（初中全科复习平台，独立子目录 SPA，用户自建）
-  WGZX: window.FUO_BASE + '/wgzx' + window.FUO_SUFFIX,
+  // v0.9.4 温故知新 → v1.0.0 起迁出本仓库，改为独立站外链（同标签页跳转，不开新标签）
+  WGZX: 'https://wgzx.space.zhipuaidemo.cn',
   RECYCLE: window.FUO_BASE + '/drive/recycle' + window.FUO_SUFFIX,
   N: window.FUO_BASE + '/drive/n' + window.FUO_SUFFIX,
   U: window.FUO_BASE + '/drive/u' + window.FUO_SUFFIX,
-  // v0.9：Fuo Tool 桌面版下载页（/fuotool/，AI 管理大师引导）
-  FUOTOOL: window.FUO_BASE + '/fuotool' + window.FUO_SUFFIX,
+  // v0.9：AI 管理大师桌面版下载页（v1.0.0 起由 /fuotool/ 更名 /aimanager/，旧路径留跳转壳）
+  AIMANAGER: window.FUO_BASE + '/aimanager' + window.FUO_SUFFIX,
 };
 
 /**

@@ -43,7 +43,7 @@
     if (!window.__FUO_PALETTE__) {
       window.__FUO_PALETTE__ = true;
       var s = document.createElement('script');
-      s.src = SELF_BASE + 'palette.js?v=6';
+      s.src = SELF_BASE + 'palette.js?v=7';
       document.head.appendChild(s);
     }
     // v0.9.5：全站反馈挂件（feedback.js 自带去重，右下角悬浮按钮）
@@ -58,7 +58,7 @@
       if ('serviceWorker' in navigator &&
           (location.protocol === 'https:' || location.hostname === 'localhost')) {
         var root = SELF_BASE.replace(/assets\/js\/$/, '');
-        navigator.serviceWorker.register(root + 'sw.js?v=5').catch(function () { /* ignore */ });
+        navigator.serviceWorker.register(root + 'sw.js?v=8').catch(function () { /* ignore */ });
       }
     } catch (e) { /* ignore */ }
   }
@@ -198,7 +198,7 @@
     var office = PATHS.OFFICE || '../office/';
     var favorites = PATHS.FAVORITES || '../favorites/';
     var settings = PATHS.SETTINGS || '../settings/';
-    var wgzx = PATHS.WGZX || '../../wgzx/';
+    var wgzx = PATHS.WGZX || 'https://wgzx.space.zhipuaidemo.cn'; // v1.0.0：温故知新迁独立站，同标签页跳转
 
     aside.innerHTML =
       '<a class="brand" href="' + drive + '" title="返回工作台" aria-label="返回工作台">' +

@@ -3,7 +3,7 @@
 分层式纯静态站点：**主页**（`/main`）+ **仪表盘**（`/drive`）+ 根路径自动分流。
 后端由 Supabase 提供（数据库 / 认证 / 云同步），前端零服务器，完美适配 GitHub Pages。
 
-**设计语言**：暗色默认 · 亮色可选（导航栏 ☀/🌙 一键切换，自动记忆）· 青色极光 · 低调但强。
+**设计语言**：暗色默认 · 亮色可选（导航栏 ☀/🌙 一键切换，自动记忆）· 青色极光 · 低调但强 · v1.1 悬浮玻璃胶囊 + 渐变描边光斑卡（main / drive 全站统一）。
 
 ```
 线上地址结构（Finokuo.github.io）
@@ -31,7 +31,9 @@ Finokuo.github.io/        ← GitHub 仓库名必须是这个（用户主页站�
 │       ├── css/style.css
 │       ├── js/{config.js, theme.js, fx.js, app.js}
 │       └── vendor/supabase.min.js   ← SDK 已本地打包，不依赖 CDN！
-├── fuotool/              ← v0.9 新增：Fuo Tool 桌面版下载页（AI 管理大师引导）
+├── aimanager/            ← v0.9 新增（v1.0.0 由 fuotool/ 更名）：AI 管理大师桌面版下载页
+│   └── index.html
+├── fuotool/              ← v1.0.0 新增：旧路径跳转壳（meta refresh → /aimanager/，noindex）
 │   └── index.html
 └── drive/
     ├── index.html
@@ -56,7 +58,8 @@ Finokuo.github.io/        ← GitHub 仓库名必须是这个（用户主页站�
    - 注意：免费档**每小时只能发少量验证邮件**，公测期建议直接关掉，避免用户被限流卡住。
 3. **API Key**：两个页面的 `assets/js/config.js` 已填好 Publishable Key（可公开的那把），无需改动。
    - ⚠️ **`sb_secret_` 开头的 Secret Key 永远不要放进前端！** 它能绕过所有安全策略。
-     **强烈建议立刻去 Settings → API Keys → Rotate 轮换一次**（它曾在聊天中出现过，视为已泄露）。
+     **轮换状态：✅ 已完成（v1.0.0）**——曾在聊天中出现视为已泄露的那把已 Rotate 作废；
+     日后密钥若再次出现在聊天 / 截图等场合，请再次 Rotate。步骤见「五A、安全运维清单」。
 
 ## 三、注册注意事项（重要）
 
@@ -87,6 +90,47 @@ git push -u origin main
 仓库 **Settings → Pages** → Source 选 `Deploy from a branch` → Branch 选 `main` / root → Save。
 一两分钟后访问 https://finokuo.github.io 即可 🎉
 
+## 五A、安全运维清单（强烈建议完成）
+
+> v0.9.9 新增：外部安全审计（DeepSeek）跟进项逐条落地后的运维基线。
+
+**① Secret Key 轮换（最优先，只需一次）—— ✅ v1.0.0 已完成**
+
+- 位置：Supabase 控制台 → Settings → API Keys → `sb_secret_` 那把 → **Rotate**（旧密钥立即失效）。
+- 本仓库所有文件**不包含** Secret Key 本体（仅有警示文字），无需改代码；轮换只影响你保管的那把密钥。
+- 轮换后新密钥同样**只存密码管理器，不进任何文件/聊天**。
+- v1.0.0 状态：**首轮 Rotate 已完成，旧密钥作废**；本节保留作为「再次泄露即再次轮换」的复检指引。
+
+**② 登录限流：把兜底从「前端软限制」升级到「服务端硬限制」**
+
+- 前端「连续失败 5 次锁 15 分钟」只是体验层（直接调 API 可绕过）；真正的兑底是 Supabase Auth 自带限流，默认阈值偏宽，建议显式收紧：
+- 控制台 → **Authentication → Rate Limits**：调低 *Sign in / Sign up（邮箱+密码）* 与 *邮件发送类* 的每分钟/每小时允许次数（公测期每人次分钟 1~2 次已够用，具体数值按注册量微调）。
+- 可选加固：Authentication → **Attack Protection** 里开启 CAPTCHA（Turnstile/hCaptcha）；开启后前端需配套 token 上报，当前版本未接，需要时再排期。
+
+**③ 响应头与 CSP 的真实边界（v0.9.9 起全站内置 meta CSP）**
+
+- 全站 37 个 HTML 已注入 `<meta http-equiv="Content-Security-Policy">`：脚本/样式锁 self+inline、连接仅限本域与 Supabase（aimanager 另放行 Google Fonts、wgzx 因支持自配 AI 端点连接层放开 https:）、object-src 一律 none。
+- meta 形态的**能力边界**（诚实说明）：HSTS、X-Frame-Options / frame-ancestors、Report-To 无法用 meta 表达，仍缺失；迁移 Cloudflare Pages / Netlify 后 `_headers`（仓库已含）自动生效补齐这三项。
+- inline 允许是现状妥协（站点大量内联脚本）；后续可逐步抽离后收严为 nonce 方案。
+
+**④ RLS 策略审计矩阵（v0.9.9 全量复核结论）**
+
+| 表 | select | insert | update | delete | 备注 |
+|---|---|---|---|---|---|
+| profiles | **自己 或 System**（v0.9.9 收紧，原为全员可读） | 仅本人 | 本人 + System（guard 触发器拦状态变更/自封禁/自改名） | 无策略=全拒 | 匿名批量读（含邮箱）拖库面清零；登录/注册预检改走 RPC |
+| folders | 本人+System | 同左 | 同左 | 同左 | 四策齐备 |
+| notes | 本人 + 公开(is_public∧未删) + System | 本人+System | 本人+System | 本人(非快捷)+System | 快捷笔记另有触发器全量拦删 |
+| favorites | 本人+System | 同左 | 同左 | 同左 | 四策齐备 |
+| note_versions | 本人 | 本人 | 本人 | 本人 | owner_all 单策略覆盖四操作 |
+| office_data | 本人 | 本人 | 本人 | 本人 | owner_all 单策略覆盖四操作 |
+| announcements | authenticated | System | —（无策略） | System | 前端全部以删+插实现编辑，无 update 调用，非漏洞 |
+| audit_log | System | System | 无=全拒 | 无=全拒 | 只追加不可篡改 |
+| feedback | System | 任何人（60 秒限流） | 无=全拒 | System | v0.9.6 已修 42P17 |
+
+- RPC 面：`admin_reset_password` / `is_system` / `can_submit_feedback` / v8 三预检函数均为 security definer + 函数体内身份/参数校验 + EXECUTE 显式授予（anon 仅登录预检三函数）。
+
+**⑤ v8 上线顺序**：先执行 `supabase-v8.sql`，紧接着上传 v0.9.9 前端（窗口内现象见 SQL 尾部注释）。
+
 ## 六、注册/登录体验流程
 
 1. 访问 `finokuo.github.io` → 自动跳到 `/main/` 主页
@@ -94,7 +138,7 @@ git push -u origin main
 3. 下次访问根域名 → 已登录，直接进 `/drive/`；未登录 → 进 `/main/`
 4. 工作台「快捷笔记」支持**自动云同步**（防抖 900ms 保存到 Supabase）
 
-## 七、功能总览（v0.9.8）
+## 七、功能总览（v1.1.1）
 
 - **16 款本地工具**：JSON / 颜色 / 密码 / 文本统计 / 时间戳 / Base64 / UUID / Diff / 正则测试器 / 二维码 / 哈希 / URL / 图片压缩 / **JWT 解码器 / 进制转换（BigInt）/ Lorem 占位文本**
 - **办公集（新工作区）**：**待办清单**（优先级/截止日/今日视图）· **习惯打卡**（GitHub 式热力图/连续天数）· **番茄钟**（专注统计/桌面通知）；本地优先 + office_data 云同步
@@ -108,9 +152,34 @@ git push -u origin main
 - **导出账号数据**：设置页一键导出全部笔记/收藏/资料为 JSON 备份
 - 公告系统 · 公开用户主页 · 修改密码/简介 · Terminal（新 `admin` 命令直达图形台）
 - **PWA 可安装** · 收藏系统 · 最近使用 · 亮暗主题 · 侧栏折叠 · System 账号封禁体系
-- **温故知新 `/wgzx/`（v0.9.4 新增独立子站）**：初中 7~9 年级九学科复习平台（243 章节 / 1414 知识点 / 73 篇必背），闪卡 SRS / 出题练习 / 错题本 / 背诵打卡 / 学习统计 / AI 答疑（可选），进度存本机 localStorage；工作台侧栏新增「温故知新」入口
+- **温故知新（v0.9.4 接入，v1.0.0 起迁独立站 `wgzx.space.zhipuaidemo.cn`）**：初中 7~9 年级九学科复习平台（243 章节 / 1414 知识点 / 73 篇必背），闪卡 SRS / 出题练习 / 错题本 / 背诵打卡 / 学习统计 / AI 答疑（可选），进度存本机 localStorage；工作台侧栏「温故知新」同标签页直达独立站（不新开标签）
 
 > v0.8.0 修复：进入工作台侧栏先显示邮箱再切用户名的闪烁（现在直接展示用户名）
+>
+> **v1.1.1 全站视觉统一（v1.1.0 主页改版收官）+ Hero 面板后仰加大：**
+>
+> - **Hero 展示面板后仰加大**：悬停后仰 6°→10°、点击深仰倍率 ×1.8→×2.2（按住最大 22°），松开后 0.9s 缓回不变；触屏无悬浮 / 系统减少动效 / 设置关闭光斑时仍不启用（main fx.js v5→v6，浏览器实测悬停 ±9.7°、按住 -19.8°）
+> - **法律页并入新风格**：privacy / terms 换悬浮胶囊导航（brand-tag + 主题切换 + 进入工作台）、极光光斑、阅读进度条、渐变标题 + 68ch 阅读栏 + 章节强调条、v12 多列页脚 + 巨型描边字标；正文按章节分区并补 `aria-labelledby`
+> - **drive 工作台全站统一**（核心 `drive/assets/css/style.css` v9→v10，30 个 HTML 共享，工具页 / 办公集 / 设置 / 收藏 / 回收站 / 公开页零改动自动继承）：悬浮玻璃胶囊顶栏（sticky 12px + blur 18px + 胶囊投影）、桌面侧栏改浮层胶囊（22px 圆角；选中项品牌渐变胶囊 + 内描边环；迷你列 72→84px）、主区双色相极光（Teal + Violet，token 驱动暗/亮自适应）、问候卡顶部玻璃渐变 + 静态渐变描边环、卡片 / 磁贴渐变描边光斑环（`::before` + mask-composite，复用 fx.js 的 `--mx/--my`）、主按钮改纵向渐变实心键（暗白 / 亮墨）+ 悬停辉光、弹层 / 命令面板 20px 圆角 + 弹性缓出、入场动效 0.26s→0.5s ease-out；≤960 侧栏为胶囊横条，≤560 抽屉右侧 22px 圆角
+> - **Hero 截图重制**：`main/assets/drive-shot.png` 换为新版工作台（1200×662 同尺寸替换），展示面板与真实工作台一致
+> - **横向溢出修复 2 处**：首页 `.aurora-b` 变换原点改右缘（原 `scale(1.05)` 推出 8px）；drive 极光伪元素宽度 `min(…,100%)` + 原点锚定右缘 + 位移只向内（原 390px 视口溢出 76–100px）——首页 / 法律页 / 工作台在 1440 与 390 视口均 `scrollWidth = clientWidth`
+> - **版本矩阵**：站本文案 v1.1.0→v1.1.1（main 徽标 / 法律页页脚 / aimanager 页脚 web 版本号 / README 总览）；main fx.js v5→v6；drive style.css v9→v10（30 HTML 引用）、sidebar.js 内 SW 注册参数 v7→v8、SW 缓存 fuo-shell-v13→v14（样式变更，老访客强制刷新）；**aimanager 页面样式按要求未改**；SQL 无新增
+>
+> **v1.0.0 结构（fuotool 更名 aimanager + 温故知新迁独立站 + Secret Key 轮换闭环）：**
+>
+> - **`/fuotool/` 更名 `/aimanager/`**：目录名与产品名（AI 管理大师）对齐；工作台工具入口、办公集引导卡、Ctrl+K 面板项同步改指新路径（内部标识同步更名 PATHS.AIMANAGER / data-aimanager-link）；**旧路径 `/fuotool/` 保留极简跳转壳**（meta refresh + JS replace 同标签页、noindex），老书签零断链
+> - **温故知新迁独立站**：工作台侧栏「温故知新」改为跳转 `https://wgzx.space.zhipuaidemo.cn`（**同标签页导航，不新开标签**）；仓库 `wgzx/` 目录保留归档、不再作为入口；sitemap 同步收录独立站地址
+> - **Secret Key 轮换闭环**：用户已在 Supabase 控制台完成 Rotate（五A① 落地），README 警示改为「已完成轮换」+「再次泄露即再次轮换」复检提醒
+> - **版本矩阵**：站本文案 v0.9.9→v1.0.0（main 徽标 / aimanager 页脚 / README 总览）；drive config.js v6→v7、sidebar.js v10→v11（29 HTML）、app.js v7→v8、palette.js v6→v7、SW 注册参数 v6→v7；SW 缓存 fuo-shell-v12→v13（config/sidebar/palette 内容变更，老访客强制刷新）；SQL 无新增
+>
+> **v0.9.9 安全（DeepSeek 审计跟进）+ 根路径落地页：**
+>
+> - **profiles 匿名读收紧（supabase-v8.sql，本轮唯一真隐患）**：原 profiles_select_all=using(true)——拿 anon key 即可整表拖走全部账号的用户名+邮箱；收紧为「自己或 System」，匿名拖库面清零。登录/注册预检改走三个 security definer RPC（lookup_login_email / check_username_free / check_email_free，精确匹配单行）；/u/ 公开主页与 /n/ 公开笔记页作者显示改查脱敏视图 profiles_public（无 email 列）；封禁检查/设置页/侧栏等读自己行不受影响，System 管理面照常。**上线顺序：先跑 v8 → 紧接上传新前端**（过渡期现象见 SQL 尾注）
+> - **全站 meta CSP（36 个 HTML）**：脚本/样式锁 self+inline、连接仅限本域+Supabase（fuotool 放行 Google Fonts；wgzx 因支持自配 AI 端点连接层放开 https:）、object-src none / base-uri self；诚实边界：HSTS / frame-ancestors meta 表达不了，迁 CF/Netlify 后 _headers 自动补齐
+> - **RLS 全量审计矩阵（9 表 × 4 操作）**入 README「五A、安全运维清单」：写侧全部完备；announcements 无 update 策略系前端删+插实现，非漏洞；audit_log 只追加不可篡改
+> - **根路径升级真落地页**：从纯 JS 重定向改为品牌落地页（h1+描述+双按钮静态可索引、无 JS 可点、meta refresh 兑底 3 秒），JS 正常时依旧按登录态秒级分流零闪烁
+> - **运维基线入 README 五A**：Secret Key 轮换步骤（仓库文件无密钥本体，已全项目扫描确认）；Supabase Auth Rate Limits 收紧建议 + 可选 CAPTCHA；前端「5 次锁 15 分钟」明确定性为体验层
+> - **版本矩阵**：main app.js v3→v4；sidebar.js v9→v10（29 HTML）；SW 缓存 fuo-shell-v11→v12 + 注册参数 v5→v6（drive HTML 本轮全量注入 CSP，老访客强制刷新缓存）；站本文案 v0.9.8→v0.9.9（main 徽标 / fuotool 页脚 / README 总览）；SQL 新增 supabase-v8.sql（SQL 总数 8→9）
 >
 > **v0.9.8 体验（主页仪表盘再放大 + 点击深仰缓回）+ 温故知新更新：**
 >
@@ -188,8 +257,9 @@ git push -u origin main
 | `drive/recycle/` | 独立回收站页（v0.8） |
 | `drive/n/index.html` | 公开笔记分享页（`/n/?id=<笔记ID>`，匿名可读） |
 | `drive/admin/` | 图形化管理台（System 专属，v0.8） |
-| `fuotool/index.html` | **v0.9 新增**：Fuo Tool 桌面版下载页（AI 管理大师引导，单文件自包含） |
-| `wgzx/` | **v0.9.4 新增**：温故知新独立子站（初中全科复习，双击 index.html 亦可独立使用；`server.mjs` 为可选本地 AI 反代，部署到 GitHub Pages 无需运行） |
+| `aimanager/index.html` | **v0.9 新增（v1.0.0 由 `fuotool/` 更名）**：AI 管理大师桌面版下载页（单文件自包含） |
+| `fuotool/index.html` | **v1.0.0 新增**：旧路径跳转壳（meta refresh → `/aimanager/`，noindex，老书签零断链） |
+| `wgzx/` | **v0.9.4 接入**：温故知新（初中全科复习，双击 index.html 亦可独立使用；`server.mjs` 为可选本地 AI 反代）；**v1.0.0 起入口迁至独立站 wgzx.space.zhipuaidemo.cn，本目录保留归档** |
 | `main/terms.html` + `main/privacy.html` | **v0.9.1 新增**：服务条款 / 隐私政策（注册强制勾选） |
 | `_headers` / `robots.txt` / `sitemap.xml` | **v0.9.1 新增**：安全响应头 + SEO 爬虫规则 |
 | `assets/og-cover.png` | **v0.9.1 新增**：社交分享封面图（1200×630） |
@@ -200,5 +270,6 @@ git push -u origin main
 | `supabase-v6.sql` | **v0.8 增量**：笔记置顶 / 公开分享 / 版本历史 / 办公集云同步（幂等） |
 | `supabase-tester-password.sql` | **设置类**：Tester 统一密码——用户名含 tester 的账号按注册顺序重置为 123456T1 / 123456T2…（幂等可重跑，踢旧会话 + audit 留痕） |
 | `supabase-v7.sql` | **v0.9.2 增量**：System 改密 RPC `admin_reset_password`（Terminal `passwd` 命令 + 管理台「改密」按钮共用；bcrypt 入库、强制下线、审计留痕、仅 authenticated 可调用） |
+| `supabase-v8.sql` | **v0.9.9 增量**：profiles 匿名读收紧——三预检 RPC（登录反查/重名/重邮箱）+ 脱敏视图 profiles_public + select 策略收为「自己或 System」；**必须先执行再上传 v0.9.9 前端** |
 | `drive/manifest.json` + `drive/sw.js` | PWA：安装清单 + 离线缓存壳（仅 https 生效） |
 | `drive/u/index.html` | 公开用户主页（`/u/?u=用户名`，未登录可看） |

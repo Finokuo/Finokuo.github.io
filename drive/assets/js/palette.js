@@ -53,9 +53,9 @@
     { label: '回收站', hint: 'recycle', url: PATHS.RECYCLE,      kw: 'recycle 回收站 恢复 删除 bin', previewable: true },
     { label: '收藏',   hint: 'favorites', url: PATHS.FAVORITES,  kw: 'favorites star 收藏夹', previewable: false },
     { label: '设置',   hint: 'settings',  url: PATHS.SETTINGS,   kw: 'settings 设置 密码 开关 主题色', previewable: false },
-    // v0.9：桌面版下载页（AI 管理大师引导）
-    { label: 'Fuo Tool 桌面版', hint: 'fuotool', url: PATHS.FUOTOOL,
-      kw: 'fuotool desktop 桌面 下载 exe AI管理大师 扫描 智能体', previewable: false },
+    // v0.9：桌面版下载页（AI 管理大师引导；v1.0.0 由 /fuotool/ 更名 /aimanager/）
+    { label: 'Fuo Tool 桌面版', hint: 'aimanager', url: PATHS.AIMANAGER,
+      kw: 'aimanager fuotool desktop 桌面 下载 exe AI管理大师 扫描 智能体', previewable: false },
   ];
 
   var SEARCH_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';

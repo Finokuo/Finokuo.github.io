@@ -643,6 +643,9 @@
     if (navOffice && PATHS.OFFICE) navOffice.href = PATHS.OFFICE;
     var navWgzx = $('nav-wgzx');
     if (navWgzx && PATHS.WGZX) navWgzx.href = PATHS.WGZX;
+    // v1.1.2：接入 wgzx 存在性探测——包内无 wgzx 时改跳独立站（绑定幂等）
+    if (navWgzx && PATHS.WGZX_FALLBACK) navWgzx.setAttribute('data-wgzx-fallback', PATHS.WGZX_FALLBACK);
+    if (navWgzx && window.FUO_WGZX) window.FUO_WGZX.bind(navWgzx);
     var officeMore = $('office-more');
     if (officeMore && PATHS.OFFICE) officeMore.href = PATHS.OFFICE;
     var navFav = $('nav-favorites');

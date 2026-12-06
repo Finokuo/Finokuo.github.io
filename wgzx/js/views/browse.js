@@ -33,7 +33,8 @@
   function chipButton(subject, onClick) {
     const btn = W.h('button', {
       type: 'button',
-      style: { background: 'none', border: 'none', padding: '0', cursor: 'pointer' },
+      class: 'chip-btn', // 样式在 style.css(.chip-btn): 移动端加大可点区域
+      style: { background: 'none', border: 'none', cursor: 'pointer' },
       onclick: onClick,
       title: '进入' + subject.name + '学科',
       'aria-label': '进入' + subject.name + '学科',
@@ -184,12 +185,31 @@
 
   // ==================== 1. 学科视图 ====================
 
+  /** 骨架模式(索引模式)下学科明细未就绪: 显示占位 + 触发加载 + 完成后重渲染。
+   *  返回 true = 已接管本次渲染(调用方直接 return) */
+  function ensureSubjectDetail(slug, rootEl, ctx) {
+    if (!W.data.indexMode || W.subjectLoaded(slug)) return false
+    rootEl.appendChild(W.h('p', { class: 'muted small', 'aria-live': 'polite', style: { marginTop: '12px' } }, '正在加载该学科的详细内容…'))
+    var sk = W.h('div', { class: 'list-stack', style: { marginTop: '12px' } })
+    for (var i = 0; i < 4; i++) sk.appendChild(W.h('div', { class: 'skeleton', style: { height: '60px' } }))
+    rootEl.appendChild(sk)
+    W.loadSubject(slug)
+      .then(function () { W.app.render() })
+      .catch(function () {
+        rootEl.innerHTML = ''
+        rootEl.appendChild(unknownView('alert', '加载失败', '学科内容加载失败, 请检查网络后重试'))
+      })
+    return true
+  }
+
   W.views.subject = function (rootEl, view, ctx) {
     const subject = W.data.getSubject(view.slug)
     if (!subject) {
       rootEl.appendChild(unknownView('book-open', '学科不存在', '该学科可能未收录或链接有误, 回首页重新浏览'))
       return
     }
+    // 骨架模式: 学科明细未加载 → 占位 + 自动加载重渲染(索引仅够导航, 知识点列表需明细)
+    if (ensureSubjectDetail(view.slug, rootEl, ctx)) return
 
     const allKps = []
     for (const ch of subject.chapters) for (const kp of ch.kps) allKps.push(kp)
@@ -274,6 +294,10 @@
       rootEl.appendChild(unknownView('book-open', '章节不存在', '链接可能已失效, 回首页重新浏览'))
       return
     }
+    // 骨架模式: 章节知识点明细未加载 → 占位 + 自动加载重渲染
+    if (!found.chapter.kps || !found.chapter.kps.length) {
+      if (W.data.indexMode && found.chapter.kpCount > 0 && ensureSubjectDetail(found.subject.slug, rootEl, ctx)) return
+    }
     const chapter = found.chapter
     const subject = found.subject
     const kps = chapter.kps || []
@@ -325,8 +349,13 @@
   // ==================== 3. 知识点详情视图 ====================
 
   W.views.kp = function (rootEl, view, ctx) {
-    const found = W.data.getKP(view.uid)
+    var found = W.data.getKP(view.uid)
     if (!found) {
+      // 骨架模式: 该知识点所属学科明细未加载 → 占位 + 自动加载重渲染(不是「不存在」)
+      var slugOfKp = W.data.slugOfUid(view.uid)
+      if (slugOfKp && W.data.indexMode && W.data.getSubject(slugOfKp)) {
+        if (ensureSubjectDetail(slugOfKp, rootEl, ctx)) return
+      }
       rootEl.appendChild(unknownView('book-open', '知识点不存在', '链接可能已失效, 回首页重新浏览'))
       return
     }
@@ -348,6 +377,25 @@
       W.ui.typeBadge(kp.type),
       W.ui.diffBadge(kp.difficulty),
     ))
+
+    // 相关实验与交互动画/面试(反向入口: 由 kp-links 索引关联, 无关联则不渲染)
+    var links = (window.WGZX_KP_LINKS && window.WGZX_KP_LINKS[view.uid]) || []
+    if (links.length) {
+      var linkRow = W.h('div', { class: 'row-wrap', style: { marginTop: '10px' } })
+      for (var li = 0; li < links.length; li++) {
+        ;(function (lk) {
+          var href = lk.t === 'lab' ? '#/lab/' + encodeURIComponent(lk.id) : lk.t === 'view' ? '#/view/' + encodeURIComponent(lk.id) : '#/mock'
+          var label = lk.t === 'lab' ? '去实验室做: ' + lk.title : lk.t === 'view' ? '看图解: ' + lk.title : '去练表达: ' + lk.title
+          linkRow.appendChild(W.h('a', {
+            href: href,
+            class: 'badge badge-soft',
+            style: { textDecoration: 'none', border: '1px dashed var(--border-strong)', cursor: 'pointer', padding: '5px 12px' },
+            'aria-label': label,
+          }, W.icon(lk.t === 'lab' ? 'flask' : lk.t === 'view' ? 'eye' : 'message', 14), label))
+        })(links[li])
+      }
+      rootEl.appendChild(linkRow)
+    }
 
     // 标题 + 已学/收藏操作
     rootEl.appendChild(W.h('div', { class: 'kp-title-block kp-detail' },
@@ -729,7 +777,6 @@
         '找到 ' + results.length + ' 个与「' + q + '」相关的知识点' + (slug ? ' (已按学科过滤)' : '')))
       if (!results.length) {
         resultsBox.appendChild(W.ui.emptyState('search', '没有找到相关知识点', '换个关键词试试, 如「一元二次方程」「光合作用」'))
-        return
       }
       const list = W.h('div', { class: 'list-stack mt-2' })
       for (const r of results) {
@@ -739,6 +786,13 @@
         ))
       }
       resultsBox.appendChild(list)
+      // 渐进搜索: 骨架模式部分学科未加载 → 提示并后台加载, 完成后自动补全结果
+      if (!W.data.searchComplete()) {
+        resultsBox.appendChild(W.h('p', { class: 'small muted mt-2', 'aria-live': 'polite' }, '其余学科数据后台加载中, 稍候自动补全搜索结果…'))
+        if (W.loadAllSubjects) {
+          W.loadAllSubjects().then(function () { renderResults() }).catch(function () { /* ignore */ })
+        }
+      }
       collectUnsubs()
     }
 
@@ -825,6 +879,23 @@
     function renderBody() {
       body.innerHTML = ''
       const editions = W.data.editions(slug)
+      // 版本目录(editions.js 约 240KB)不在首屏: 首次进入按需懒加载, 就绪后重绘; 失败给重试入口
+      if (!editions.length && !window.WGZX_EDITIONS && W.data.ensureEditions) {
+        body.appendChild(W.h('div', { class: 'card mb-3', 'aria-busy': 'true' },
+          W.h('div', { class: 'skeleton', style: { height: '120px' } }),
+          W.h('p', { class: 'small muted mt-2' }, '正在加载教材版本目录…'),
+        ))
+        W.data.ensureEditions(function (ok) {
+          if (!ok) {
+            body.innerHTML = ''
+            body.appendChild(W.ui.emptyState('book-marked', '教材版本目录加载失败', '网络不稳定或资源缺失, 请重试。',
+              W.ui.btn('重试', { variant: 'primary', icon: 'refresh', onClick: function () { renderBody() } })))
+            return
+          }
+          renderBody()
+        })
+        return
+      }
       if (!editions.length) {
         body.appendChild(W.ui.emptyState('book-marked', '暂无教材版本目录', '该学科的课本目录尚未收录, 可从首页按学科浏览'))
         return

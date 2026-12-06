@@ -156,6 +156,84 @@
   var TOOLS = {};
   window.FUO_TOOLS = TOOLS; // 暴露：未来新增工具可直接挂载
 
+  /* v9（v1.2.0）：外部工具定义合并。
+   * 新工具不写进本文件，而是各自放在 assets/js/tools/<slug>.js，向
+   * window.FUO_TOOL_DEFS[slug] 登记与本文件 TOOLS 条目同结构的对象
+   * （name / tone / desc / render(body) / 可选 svg、accept(body, input, handoff)）。
+   * 这些脚本在本文件之前加载，boot 前统一并入注册表 → 目录卡片、图标、收藏、
+   * 使用记录全部自动生效（见文件末尾 mergeExternalDefs 调用）。 */
+  function mergeExternalDefs() {
+    var defs = window.FUO_TOOL_DEFS || {};
+    Object.keys(defs).forEach(function (slug) {
+      var def = defs[slug];
+      if (!def || typeof def.render !== 'function') return;
+      TOOLS[slug] = def;
+      if (def.svg) SVG[slug] = def.svg;
+    });
+  }
+  /* 开发期一致性核对：仅目录页加载了全部工具定义，此时注册表条目数应与
+   * config.js 的 FUO_SITE.toolsLocal 一致（B2 单一口径）；工具页只加载自身定义，不核对 */
+  function assertToolCount() {
+    try {
+      if (document.body.getAttribute('data-page') !== 'cluster') return;
+      var n = Object.keys(TOOLS).length;
+      var declared = window.FUO_SITE && window.FUO_SITE.toolsLocal;
+      if (typeof declared === 'number' && declared !== n && window.console) {
+        console.warn('[Fuo Tools] 工具数量口径不一致：注册表 ' + n + ' 个，FUO_SITE.toolsLocal = ' + declared);
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  /* v9：工具间链式操作（E6）——把输出交给另一个工具继续处理。
+   * 用法：FUO_TOOL_GO('json', decodedText, '已带入 Base64 解码结果')
+   * 目标页加载后由 acceptHandoff() 取回：优先调用工具自己的 accept()，
+   * 否则通用处理（填入首个 textarea → 触发 input → 点主操作按钮）。 */
+  var HANDOFF_KEY = 'fuo-tool-handoff';
+  window.FUO_TOOL_GO = function (slug, input, label) {
+    try {
+      sessionStorage.setItem(HANDOFF_KEY, JSON.stringify({
+        slug: slug, input: input == null ? '' : String(input), label: label || '', at: Date.now(),
+      }));
+    } catch (e) { /* 隐私模式等场景下跳过带值，仅跳转 */ }
+    window.location.href = window.FUO_TOOL_URL ? window.FUO_TOOL_URL(slug) : slug + '/index.html';
+  };
+
+  function acceptHandoff(slug, body, t) {
+    var ho = null;
+    try {
+      var raw = sessionStorage.getItem(HANDOFF_KEY);
+      sessionStorage.removeItem(HANDOFF_KEY);
+      if (raw) {
+        var o = JSON.parse(raw);
+        if (o && o.slug === slug && Date.now() - (o.at || 0) < 60000) ho = o; /* 1 分钟内有效 */
+      }
+    } catch (e) { /* ignore */ }
+    if (!ho) return false;
+    if (typeof t.accept === 'function') {
+      try { t.accept(body, ho.input, ho); } catch (e) { /* ignore */ }
+      return true;
+    }
+    var ta = body.querySelector('textarea.tf-area') || body.querySelector('textarea');
+    if (!ta || !ho.input) return false;
+    ta.value = ho.input;
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+    var main = resolveMainAction();
+    if (main) setTimeout(function () { main.click(); }, 30);
+    miniToast(ho.label || '已带入上一步的内容');
+    return true;
+  }
+
+  /* v9（D3）：「本地处理」显性化——工具页标题区与目录卡片上的信任标识。
+   * 文案只陈述事实：计算在浏览器内完成、输入不上传；装好离线缓存后断网仍可用。 */
+  var LOCAL_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.2" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="12" cy="15.2" r="1.3" fill="currentColor"/></svg>';
+
+  function localBadge(id) {
+    var b = h('span', 'tc-local mono');
+    b.id = id;
+    b.innerHTML = LOCAL_SVG + '<span>本地处理 · 数据未离开浏览器</span><em>断网后仍可用</em>';
+    return b;
+  }
+
   /* ---------- 1. JSON 格式化 ---------- */
   TOOLS.json = {
     name: 'JSON 格式化', tone: 'tone-teal', desc: '格式化 · 压缩 · 校验，本地运行不上传',
@@ -2022,10 +2100,21 @@
 
       a.appendChild(ic);
       a.appendChild(txt);
-      a.appendChild(h('span', 'tc-go mono', '打开 →'));
+      /* v9（D3）：卡片底部「本地运行」标识 + 打开入口（同一行，避开右上角收藏星标） */
+      var foot = h('div', 'tc-card-foot');
+      var chip = h('span', 'tc-card-local mono');
+      chip.innerHTML = LOCAL_SVG + '本地运行';
+      chip.title = '在浏览器内计算，输入不上传';
+      foot.appendChild(chip);
+      foot.appendChild(h('span', 'tc-go mono', '打开 →'));
+      a.appendChild(foot);
       if (!PREVIEW) a.appendChild(starBtn(slug)); // 收藏星标（预览模式不显示）
       grid.appendChild(a);
     });
+
+    /* v9（B2）：目录页工具数量与注册表保持同一口径（本地工具数） */
+    var countEl = document.getElementById('tc-tool-count');
+    if (countEl) countEl.textContent = String(Object.keys(TOOLS).length);
 
     // 云笔记卡（第 9 张，所有登录用户可见）
     grid.appendChild(notesCard(i++));
@@ -2054,6 +2143,20 @@
       bodyEl.innerHTML = '';
       t.render(bodyEl);
       enhanceToolPage(slug, bodyEl); // v7：输出区规范 / 分栏 / 竖向填充 / 模块顺序
+
+      /* v9：外部补丁钩子——在不改动本文件的前提下为已有工具追加能力
+       * （window.FUO_TOOL_PATCH[slug] = function (body, toolDef) {...}，见 assets/js/tools/patches.js） */
+      var patch = window.FUO_TOOL_PATCH && window.FUO_TOOL_PATCH[slug];
+      if (typeof patch === 'function') {
+        try { patch(bodyEl, t); } catch (e) { if (window.console) console.warn('工具补丁执行失败:', slug, e); }
+      }
+
+      /* v9（D3）：标题区「本地处理」标识 */
+      var headEl = document.querySelector('.tc-tool-head');
+      if (headEl && !document.getElementById('tc-local-badge')) headEl.appendChild(localBadge('tc-local-badge'));
+
+      /* v9（E6）：承接上一个工具交来的内容 */
+      acceptHandoff(slug, bodyEl, t);
     }
 
     record(slug);
@@ -2081,6 +2184,9 @@
     }
     guard();
   }
+
+  mergeExternalDefs(); // v9：并入 assets/js/tools/*.js 登记的外部工具（置于内置工具之后，目录顺序稳定）
+  assertToolCount();
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', boot);

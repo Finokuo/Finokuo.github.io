@@ -5,6 +5,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://mxvlyuteecnyencjebyt.supabase.co wss://mxvlyuteecnyencjebyt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="在线文本统计工具，实时统计字符、词数、行数、段落、语句与阅读时长，中文按字计数，浏览器本地完成不上传。" />
   <title>文本统计 · Fuo Tools</title>
   <meta name="color-scheme" content="dark light" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23101014' stroke='rgba(255,255,255,0.28)' stroke-width='1'/%3E%3Cpath d='M11 23V9h10M11 16h8.5' stroke='white' stroke-width='2.6' stroke-linecap='round' fill='none'/%3E%3C/svg%3E" />
@@ -12,9 +13,9 @@
   <link rel="manifest" href="../../manifest.json" />
   <!-- 主题：在首帧渲染前同步应用，避免闪色 -->
   <script src="../../assets/js/theme.js?v=5"></script>
-  <link rel="stylesheet" href="../../assets/css/style.css?v=10" />
+  <link rel="stylesheet" href="../../assets/css/style.css?v=11" />
   <link rel="stylesheet" href="../../assets/css/accent.css?v=1" />
-  <link rel="stylesheet" href="../assets/css/tool.css?v=7" />
+  <link rel="stylesheet" href="../assets/css/tool.css?v=8" />
 </head>
 <body data-tool="textstats">
   <div class="shell">
@@ -48,6 +49,44 @@
         <div class="tool-body" id="tool-body"></div>
       </article>
       <p class="tc-foot mono">本地运行 · 输入不出本机 · <a id="tc-back" href="#">返回工具集</a></p>
+
+      <!-- H1/H2：使用指南 / 常见问题 / 安全说明（静态内容，供访客与搜索引擎读取） -->
+      <section class="card tc-guide" aria-labelledby="tc-guide-title">
+        <h2 id="tc-guide-title">文本统计使用指南</h2>
+        <p>把文本粘贴进输入框，下方网格实时显示字符数、词数、行数、段落、语句与预计阅读时长，无需点任何按钮。中文按字计数、英文按空格分词，两者相加即为词数；阅读时长按每分钟 400 词估算。</p>
+        <h3>常见问题</h3>
+        <dl class="tc-faq">
+          <dt>词数是怎么统计的？</dt>
+          <dd>中文每个汉字算一个词，英文按连续的字母数字串算一个词，两者相加；例如「你好 world 2026」的词数是 4。字符数则按整个输入框的长度计。</dd>
+          <dt>段落和语句分别怎么划分？</dt>
+          <dd>段落以一个及以上空行分隔，且内容非空才计数；语句按 <code>. ! ? 。！？</code> 等中英文句末标点计数；行数按换行符计，包含空行。</dd>
+        </dl>
+        <h3>安全说明</h3>
+        <p class="tc-guide-security"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.2" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="12" cy="15.2" r="1.3" fill="currentColor"/></svg><span>本工具在浏览器本地完成计算，输入内容不会上传到任何服务器；断网后仍可使用。</span></p>
+      </section>
+      <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "文本统计",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Web",
+        "inLanguage": "zh-CN",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" },
+        "description": "在线文本统计工具，实时统计字符、词数、行数、段落、语句与阅读时长，中文按字计数，浏览器本地完成不上传。"
+      }
+      </script>
+      <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          { "@type": "Question", "name": "词数是怎么统计的？", "acceptedAnswer": { "@type": "Answer", "text": "中文每个汉字算一个词，英文按连续的字母数字串算一个词，两者相加；例如「你好 world 2026」的词数是 4。字符数则按整个输入框的长度计。" } },
+          { "@type": "Question", "name": "段落和语句分别怎么划分？", "acceptedAnswer": { "@type": "Answer", "text": "段落以一个及以上空行分隔，且内容非空才计数；语句按 . ! ? 。！？ 等中英文句末标点计数；行数按换行符计，包含空行。" } }
+        ]
+      }
+      </script>
     </div>
   </main>
     </div>
@@ -57,9 +96,10 @@
 
   <!-- Supabase SDK：本地打包（登录守卫用），不依赖任何 CDN -->
   <script src="../../assets/vendor/supabase.min.js"></script>
-  <script src="../../assets/js/config.js?v=7"></script>
-  <script src="../../assets/js/fx.js?v=2"></script>
-  <script src="../../assets/js/sidebar.js?v=11"></script>
-  <script src="../assets/js/tool-page.js?v=8"></script>
+  <script src="../../assets/js/config.js?v=9"></script>
+  <script src="../../assets/js/fx.js?v=3"></script>
+  <script src="../../assets/js/wgzx-nav.js?v=1"></script>
+  <script src="../../assets/js/sidebar.js?v=13"></script>
+  <script src="../assets/js/tool-page.js?v=9"></script>
 </body>
 </html>

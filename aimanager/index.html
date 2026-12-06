@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <!-- v1.0.0 CSP：GitHub Pages 不解析 _headers 的替代方案（meta 形态；frame-ancestors/HSTS 等指令 meta 不支持，详见 README 安全章节） -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob:; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://mxvlyuteecnyencjebyt.supabase.co wss://mxvlyuteecnyencjebyt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://mxvlyuteecnyencjebyt.supabase.co wss://mxvlyuteecnyencjebyt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'" />
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Fuo Tool 桌面版 · AI 管理大师，指挥你所有的 AI</title>
@@ -11,9 +11,8 @@
 <meta name="theme-color" content="#101014">
 <!-- F4 品牌收敛：全站统一 Teal 白描边 favicon（与 drive/index.html 标准版同源） -->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23101014' stroke='rgba(255,255,255,0.28)' stroke-width='1'/%3E%3Cpath d='M11 23V9h10M11 16h8.5' stroke='white' stroke-width='2.6' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<!-- v1.2.0 B3 字体本地化：Fraunces/Inter/JetBrains Mono 改由同源 assets/fonts.css 加载（仅 latin/latin-ext 子集，Google 在大陆访问不稳定）；Noto Sans SC 被 Google 切成上百个 unicode-range 分片 × 4 字重、体积过大不自托管，中文字符改用系统字体栈兜底（见下方 --sans/--mono），拉丁字符与数字显示不变 -->
+<link rel="stylesheet" href="assets/fonts.css">
 <style>
 /* =====================================================
  * Fuo Tool 桌面版下载页 · 设计语言承接「网页设计」参考稿
@@ -44,8 +43,8 @@
   /* F3 品牌收敛：中文衬线（Noto Serif SC）移除，标题与正文统一无衬线；
      --serif 仅剩西文展示字体 Fraunces，只用于纯数字装饰位（章节幽灵数字 / 统计带大数字） */
   --serif:'Fraunces',Georgia,'Times New Roman',serif;
-  --sans:'Inter','Noto Sans SC',system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;
-  --mono:'JetBrains Mono','SF Mono',Consolas,'Noto Sans SC',monospace;
+  --sans:'Inter','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','Source Han Sans SC',system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;
+  --mono:'JetBrains Mono','SF Mono',Consolas,'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC','Source Han Sans SC',monospace;
   --maxw:1180px;
 }
 *{margin:0;padding:0;box-sizing:border-box}
@@ -550,7 +549,7 @@ details .a b{color:var(--text);font-weight:500;}
           <div class="os"><b>手机端</b><span>配套扫描助手规划中</span></div>
         </div>
         <p class="web-keep">
-          网页版 17 款工具继续在线可用、数据互通：
+          网页版 25 款工具继续在线可用、数据互通：
           <a href="../drive/" id="lk-drive">打开 Fuo Tools 网页版</a> ·
           <a href="../main/" id="lk-main">登录 / 注册</a>
         </p>
@@ -603,7 +602,7 @@ details .a b{color:var(--text);font-weight:500;}
       <a href="../main/" id="lk-main2">登录 / 注册</a>
       <a href="#top">回到顶部</a>
     </nav>
-    <span class="f-meta">© 2025 Fuo Tools · web v1.1.1 · desktop v1.0.0 源码尝鲜开放</span>
+    <span class="f-meta">© 2025 Fuo Tools · web v1.2.0 · desktop v1.0.0 源码尝鲜开放</span>
   </div>
 </footer>
 

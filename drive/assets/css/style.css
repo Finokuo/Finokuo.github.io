@@ -672,6 +672,39 @@ svg { display: block; }
 }
 
 /* =====================================================
+   任务 2-c · C4 减少动效降级 + C3 低功耗降级
+   html.fx-reduced：prefers-reduced-motion（fx.js 落类）
+   html.fx-low：帧率监视器判定低功耗（fx.js 落类）
+   两者共用同一组规则：主区极光停止漂移、固定在好看的静止位
+   （渐变与模糊保留，位移只向内，不产生横向溢出）；
+   一次性入场（palIn / pop）与交互过渡保留；不用 display:none 防布局跳动。
+   ===================================================== */
+html.fx-reduced .main-wrap::before,
+html.fx-low .main-wrap::before {
+  animation: none;
+  transform: translate(-35px, 25px) scale(1.06); /* 锚定右缘，位移只向内 */
+}
+html.fx-reduced .main-wrap::after,
+html.fx-low .main-wrap::after {
+  animation: none;
+  transform: translate(30px, -20px) scale(1.05); /* 锚定右缘向左生长，+x 向内 */
+}
+
+/* C3 低功耗额外兜底：卡片 / 磁贴光斑层不再渲染 */
+html.fx-low .card::after,
+html.fx-low .tool::after { opacity: 0; }
+
+/* ---------- C2 移动端性能降级（视口 < 768px） ----------
+   极光层 blur 减半（70→35px）、尺寸缩到约 70%、漂移时长放慢一倍；
+   交互过渡保留；桌面端（≥768px、无模式类）不命中任何规则 */
+@media (max-width: 767px) {
+  .main-wrap::before,
+  .main-wrap::after { filter: blur(35px); }
+  .main-wrap::before { width: min(364px, 100%); height: 266px; animation-duration: 44s; }
+  .main-wrap::after { width: min(308px, 100%); height: 308px; animation-duration: 52s; }
+}
+
+/* =====================================================
    工具弹窗 + 工具内部控件（与主页 auth 弹窗同一套语言）
    ===================================================== */
 .modal { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; }

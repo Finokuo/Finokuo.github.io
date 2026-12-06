@@ -28,8 +28,10 @@ window.FUO_PATHS = {
   SETTINGS: window.FUO_BASE + '/drive/settings' + window.FUO_SUFFIX,
   // v0.8：办公集 / 回收站 / 公开笔记页 / 公开主页
   OFFICE: window.FUO_BASE + '/drive/office' + window.FUO_SUFFIX,
-  // v0.9.4 温故知新 → v1.0.0 起迁出本仓库，改为独立站外链（同标签页跳转，不开新标签）
-  WGZX: 'https://wgzx.space.zhipuaidemo.cn',
+  // v1.1.2 温故知新：优先指向同包内的 /wgzx/index.html（静态版随包部署，同标签页跳转），
+  // 由 assets/js/wgzx-nav.js 后台探测；包内不存在（站长未并入）时自动改跳独立站 WGZX_FALLBACK
+  WGZX: window.FUO_BASE + '/wgzx/index.html',
+  WGZX_FALLBACK: 'https://wgzx.cc.cd/',
   RECYCLE: window.FUO_BASE + '/drive/recycle' + window.FUO_SUFFIX,
   N: window.FUO_BASE + '/drive/n' + window.FUO_SUFFIX,
   U: window.FUO_BASE + '/drive/u' + window.FUO_SUFFIX,
@@ -56,6 +58,27 @@ window.FUO_OFFICE_URL = function (slug) {
  * 结果仅保存在本机（tool-page.js / sidebar.js 守卫放行 + 试用横幅）。
  */
 window.FUO_TRIAL_TOOLS = { json: 1, base64: 1 };
+
+/**
+ * v1.2.0 站点口径（B2：版本号与工具数量的单一事实源）
+ *  · toolsLocal = 工具集本地工具数（= tool-page.js 注册表条目数，目录页会自动核对）
+ *  · toolsCloud = 云端工具数（云笔记 1 款）
+ *  首页文案、侧栏徽标、命令面板、manifest 描述、README 均以此为准。
+ */
+window.FUO_SITE = { version: 'v1.2.0', toolsLocal: 24, toolsCloud: 1 };
+
+/* B2：站内工具数量文案与 FUO_SITE 同步。各页静态 HTML 已写好正确数值（无 JS 也正确），
+ * 这里只在运行时按单一口径纠偏，避免日后改了 FUO_SITE 却漏改某处文案。
+ * 用法：<span data-site-count="local">24</span>（本地工具数）/ data-site-count="total"（含云笔记的总数） */
+document.addEventListener('DOMContentLoaded', function () {
+  var site = window.FUO_SITE;
+  if (!site) return;
+  var els = document.querySelectorAll('[data-site-count]');
+  for (var i = 0; i < els.length; i++) {
+    var kind = els[i].getAttribute('data-site-count');
+    els[i].textContent = String(kind === 'total' ? (site.toolsLocal + site.toolsCloud) : site.toolsLocal);
+  }
+});
 
 /**
  * v0.9.4 预览模式（全站自由访问）：

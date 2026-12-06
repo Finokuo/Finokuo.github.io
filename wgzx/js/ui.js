@@ -206,9 +206,10 @@
   W.defaultExamDate = function () {
     const now = new Date()
     let y = now.getFullYear()
-    // 中考: 6 月中旬(以 6 月 14 日为参考)
-    let exam = new Date(y, 5, 14)
-    if (now > exam) exam = new Date(y + 1, 5, 14)
+    // 深圳 2026 中考: 文化课考试 6 月 26—28 日, 倒计时以首日 6 月 26 日为基准
+    // (其他城市考生可在「统计 → 考试倒计时 → 设置日期」改为当地中考日)
+    let exam = new Date(y, 5, 26)
+    if (now > exam) exam = new Date(y + 1, 5, 26)
     const ey = exam.getFullYear()
     const m = String(exam.getMonth() + 1).padStart(2, '0')
     const d = String(exam.getDate()).padStart(2, '0')
@@ -236,6 +237,52 @@
         }
       }
     }, 1000)
+  }
+
+  // ---------- 卡片逐行入场(第一行入场完成后再下一行; 响应式列数变化自动适应) ----------
+  const STAGGER_SEL = '.subject-grid, .today-grid, .feature-grid, .stat-grid, .spec-topic-grid, .quiz-result-grid'
+  /** 对 rootEl 内尚未入场的卡片区做按行分组, 写入每卡的入场延迟(--enter-delay), 并启动动画 */
+  ui.staggerCards = function (rootEl) {
+    if (!rootEl || !rootEl.querySelectorAll) return
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    // 仅在视口内可见的卡片进入序列(骨架/隐藏卡片跳过, 不参与排布)
+    const grids = [].slice.call(rootEl.querySelectorAll(STAGGER_SEL))
+    grids.forEach(function (grid) {
+      if (grid.__staggered) return
+      grid.__staggered = true
+      const kids = [].slice.call(grid.children).filter(function (k) {
+        return k.nodeType === 1 && k.offsetHeight > 0
+      })
+      if (!kids.length) { grid.__staggered = false; return }
+      // 按几何行分组: 同一水平行(vertical 位置一致)的卡片一批
+      const rows = []
+      kids.forEach(function (k) {
+        const top = k.getBoundingClientRect().top
+        const last = rows[rows.length - 1]
+        if (last && Math.abs(top - last.top) < 2) last.items.push(k)
+        else rows.push({ top: top, items: [k] })
+      })
+      // 行与行顺序入场: 下一行等上一行基本入场完成再开始(0.3s 动画 + 行内错开);
+      // 行数多时压缩间隔, 避免长列表总时长拖沓
+      const rowGap = Math.min(0.4, 1.35 / Math.max(1, rows.length))
+      rows.forEach(function (row, ri) {
+        row.items.forEach(function (k, ci) {
+          // 整行几乎同时入场, 行内按列再微错开一点, 形成"扫过"的方向感
+          k.style.setProperty('--enter-delay', (ri * rowGap + ci * 0.045).toFixed(3) + 's')
+        })
+      })
+      grid.classList.add('stagger-grid')
+      requestAnimationFrame(function () { grid.classList.add('stagger-go') })
+    })
+  }
+  /** 观察视口内异步出现的卡片区(懒加载模块/异步数据), 出现即入场; 返回停止函数 */
+  ui.watchStagger = function (rootEl) {
+    if (!rootEl || typeof MutationObserver === 'undefined') return function () { /* noop */ }
+    const run = function () { ui.staggerCards(rootEl) }
+    const mo = new MutationObserver(run)
+    mo.observe(rootEl, { childList: true, subtree: true })
+    const stopT = setTimeout(function () { mo.disconnect() }, 2500)
+    return function () { clearTimeout(stopT); mo.disconnect() }
   }
 
   // ---------- 视图容器(供 router 与 store 重渲染联动) ----------

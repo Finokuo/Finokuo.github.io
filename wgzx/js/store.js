@@ -8,23 +8,86 @@
 
   const KEY = 'wengu-progress-v1'
 
-  // ---------- SRS 间隔重复(Leitner 盒子) ----------
-  const SRS_INTERVALS = { 1: 10 * 60 * 1000, 2: 8 * 60 * 60 * 1000, 3: 24 * 60 * 60 * 1000, 4: 3 * 24 * 60 * 60 * 1000, 5: 7 * 24 * 60 * 60 * 1000 }
-  const SRS_MAX_INTERVAL = 14 * 24 * 60 * 60 * 1000
+  // ---------- SRS 间隔重复(FSRS 简化版: 稳定性 st + 难度 df, 替代 Leitner 五盒) ----------
+  // 记忆状态: st 稳定性(单位: 天, 即「记住率恰好降到目标值」的间隔) / df 难度 1~10 / reps 复习次数。
+  // 评级映射: good=会了(Good) / fuzzy=模糊(Hard) / bad=不会(Again)。
+  // 旧记录兼容: 只有 box 无 st 时按 box 推导 {1:0.5, 2:1, 3:2, 4:4, 5:7}, df=5, reps=box —— 不丢老用户进度。
+  const SRS_AGAIN_MS = 10 * 60 * 1000
+  const SRS_MAX_DAYS = 365
+  const DAY_MS = 24 * 60 * 60 * 1000
+  const LEGACY_BOX_ST = { 1: 0.5, 2: 1, 3: 2, 4: 4, 5: 7 }
+  /** 目标记住率 → 间隔系数: 85% 冲刺(间隔更短) / 90% 默认 / 95% 长期(间隔更长) */
+  const RETENTION_FACTOR = { 0.85: 0.9, 0.9: 1.0, 0.95: 1.15 }
 
+  W.TARGET_RETENTION_OPTIONS = [0.85, 0.9, 0.95]
+
+  /** 当前生效的目标记住率(默认 0.9) */
+  W.targetRetention = function () {
+    const r = Number(W.store.settings.targetRetention)
+    return RETENTION_FACTOR[r] ? r : 0.9
+  }
+
+  /** 目标记住率对应的间隔系数 */
+  W.retentionFactor = function (targetRetention) {
+    const r = Number(targetRetention != null ? targetRetention : W.store.settings.targetRetention)
+    return RETENTION_FACTOR[r] || 1.0
+  }
+
+  /** 把上一轮记录(可能为旧版 Leitner 记录)规整为 { st, df, reps }; 新卡(无记录)st=0/reps=0 */
+  function srsStateOf(prev) {
+    if (!prev) return { st: 0, df: 5, reps: 0, box: 1 }
+    const box = Math.min(5, Math.max(1, prev.box || 1))
+    const st = typeof prev.st === 'number' ? prev.st : (LEGACY_BOX_ST[box] || 0.5)
+    const df = typeof prev.df === 'number' ? prev.df : 5
+    const reps = typeof prev.reps === 'number' ? prev.reps : box
+    return { st: st, df: df, reps: reps, box: box }
+  }
+
+  /** 间隔天数 → 旧 UI 兼容的盒子档位(1~5): 新卡=1, <1天=2, <3天=3, <10天=4, ≥10天=5 */
+  function boxOfDays(days) {
+    if (days < 1) return 2
+    if (days < 3) return 3
+    if (days < 10) return 4
+    return 5
+  }
+
+  /**
+   * 推进一张卡片的记忆状态(FSRS 简化规则):
+   *   首次 good → st=1; 之后 good: st*=2.5 / fuzzy: st=max(0.5, st*1.2) / bad: st=0(due=now+10min)
+   *   df 调整 good −0.4 / fuzzy +0.3 / bad +0.8, 夹在 1~10
+   *   间隔天数 = st(已含增长倍率) × 目标记住率系数, 上限 365 天
+   * 返回 { st, df, reps, box, due, lastAt }
+   */
   W.nextSRSCard = function (prev, rating, now) {
     now = now || Date.now()
-    const box = (prev && prev.box) || 1
-    if (rating === 'good') {
-      const nextBox = Math.min(5, box + 1)
-      const interval = nextBox === 5 && box === 5 ? SRS_MAX_INTERVAL : SRS_INTERVALS[nextBox]
-      return { box: nextBox, due: now + interval, lastAt: now }
+    const cur = srsStateOf(prev)
+    let st
+    let df
+    if (rating === 'bad') {
+      st = 0
+      df = cur.df + 0.8
+    } else if (rating === 'fuzzy') {
+      st = cur.st > 0 ? Math.max(0.5, cur.st * 1.2) : 0.5
+      df = cur.df + 0.3
+    } else {
+      st = cur.st > 0 ? cur.st * 2.5 : 1
+      df = cur.df - 0.4
     }
-    if (rating === 'fuzzy') {
-      const interval = Math.max(10 * 60 * 1000, Math.round(SRS_INTERVALS[box] / 2))
-      return { box: box, due: now + interval, lastAt: now }
+    df = Math.min(10, Math.max(1, Math.round(df * 100) / 100))
+    const reps = cur.reps + 1
+    if (rating === 'bad') {
+      return { st: 0, df: df, reps: reps, box: 1, due: now + SRS_AGAIN_MS, lastAt: now }
     }
-    return { box: 1, due: now + SRS_INTERVALS[1], lastAt: now }
+    const days = Math.min(SRS_MAX_DAYS, st * W.retentionFactor())
+    return { st: Math.round(st * 1000) / 1000, df: df, reps: reps, box: boxOfDays(days), due: now + Math.max(SRS_AGAIN_MS, days * DAY_MS), lastAt: now }
+  }
+
+  /** 毫秒间隔 → 人话: <1 小时显示分钟, <48 小时显示小时, 否则显示天 */
+  W.fmtInterval = function (ms) {
+    ms = Math.max(0, ms || 0)
+    if (ms < 60 * 60 * 1000) return Math.max(1, Math.round(ms / 60000)) + ' 分钟'
+    if (ms < 48 * 60 * 60 * 1000) return Math.max(1, Math.round(ms / 3600000)) + ' 小时'
+    return Math.max(1, Math.round(ms / DAY_MS)) + ' 天'
   }
 
   W.selectDueUids = function (srs, now) {
@@ -100,6 +163,12 @@
     settings: {},
     lastStudyDate: null,
     streak: 0,
+    // v2 新增(向后兼容: 旧数据无这些字段时用空对象, load 按字段合并)
+    flashcards: {},    // 自定义闪卡(fid → {front, back, source, kpIds, box, due, lastAt, createdAt, reps})
+    labProgress: {},  // 虚拟实验室成绩(expId → {bestScore, runs, lostSteps, lastAt})
+    mockReports: {},  // 模拟面试报告(rid → {sceneId, setId, persona, answers, report, createdAt})
+    aiQuota: null,     // 服务端返回的 AI 剩余额度(仅 UX 展示, 真实账本在服务端)
+    errBackfilledAt: 0, // 错因标签回填时间戳(0 = 未回填; 旧数据首次加载时按规则补填一次)
   }
 
   const listeners = []
@@ -112,22 +181,77 @@
       const parsed = JSON.parse(raw)
       const s = parsed && parsed.state ? parsed.state : parsed
       if (!s || typeof s !== 'object') return
-      for (const k of ['learned', 'favorites', 'ratings', 'srs', 'kpUpdated', 'wrongQuestions', 'activityDays', 'recitations', 'settings']) {
+      for (const k of ['learned', 'favorites', 'ratings', 'srs', 'kpUpdated', 'wrongQuestions', 'activityDays', 'recitations', 'settings', 'flashcards', 'labProgress', 'mockReports']) {
         if (s[k] && typeof s[k] === 'object') store[k] = s[k]
       }
+      if (s.aiQuota && typeof s.aiQuota === 'object') store.aiQuota = s.aiQuota
       if (typeof s.lastStudyDate === 'string') store.lastStudyDate = s.lastStudyDate
       if (typeof s.streak === 'number') store.streak = s.streak
-    } catch (e) { /* 数据损坏时静默重置 */ }
+      if (typeof s.errBackfilledAt === 'number') store.errBackfilledAt = s.errBackfilledAt
+    } catch (e) {
+      // 数据损坏时不再完全静默: 保留可诊断线索, 且给出一次性提示
+      console.warn('进度数据读取失败, 已重置:', e)
+    }
   }
 
+  /**
+   * 错因标签一次性回填: 旧版错题无 errTag 字段, 首次加载按规则归类(旧记录无作答时长,
+   * 仅「未作答」会判为审题), 之后写入 errBackfilledAt 不再重复执行。
+   */
+  function backfillErrTags() {
+    if (store.errBackfilledAt) return
+    let filled = 0
+    for (const id of Object.keys(store.wrongQuestions)) {
+      const q = store.wrongQuestions[id]
+      if (q && !q.errTag) {
+        q.errTag = W.classifyErrTag(q)
+        filled++
+      }
+    }
+    store.errBackfilledAt = Date.now()
+    if (filled) console.info('错因标签已按规则回填 ' + filled + ' 条旧错题')
+    save()
+  }
+
+  let saveFailedNotified = false
   function save() {
     clearTimeout(saveTimer)
     saveTimer = setTimeout(function () {
       try {
         // 保持 zustand persist 形状, 双向兼容
         localStorage.setItem(KEY, JSON.stringify({ state: store, version: 0 }))
-      } catch (e) { /* 存储满时忽略 */ }
+        saveFailedNotified = false
+      } catch (e) {
+        // 存储配额满: 禁止静默吞掉(否则学习进度无声丢失) —— toast 提示 + 引导导出
+        console.error('进度保存失败(本地存储已满?):', e)
+        if (!saveFailedNotified) {
+          saveFailedNotified = true
+          try {
+            W.toast('本地存储已满, 最新进度无法保存! 请到「统计」页导出数据备份, 或清理浏览器数据', 'error', 7000)
+          } catch (e2) { /* ignore */ }
+        }
+      }
     }, 120)
+  }
+
+  /** 导出全部进度为 JSON 文件(存储满时的备份出路) */
+  W.exportStore = function () {
+    try {
+      var blob = new Blob([JSON.stringify({ state: store, version: 0 }, null, 2)], { type: 'application/json' })
+      var a = document.createElement('a')
+      a.href = URL.createObjectURL(blob)
+      a.download = '温故知新-学习数据-' + W.shanghaiDateStr() + '.json'
+      document.body.appendChild(a)
+      a.click()
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove() }, 600)
+      return true
+    } catch (e) {
+      console.error('导出失败:', e)
+      // 兜底: 控制台直接输出, 用户可复制
+      console.log(JSON.stringify(store))
+      W.toast('导出文件失败, 已将数据打印到浏览器控制台(F12 查看)', 'error', 6000)
+      return false
+    }
   }
 
   function emit() {
@@ -135,6 +259,9 @@
       try { fn() } catch (e) { console.error(e) }
     }
   }
+
+  // 数据层懒加载合并后通知视图刷新(不写 store, 仅触发订阅回调)
+  W.storeEmit = emit
 
   W.store = store
 
@@ -146,19 +273,37 @@
     }
   }
 
-  function yesterdayStr() {
-    const d = new Date()
-    d.setDate(d.getDate() - 1)
-    const m = String(d.getMonth() + 1).padStart(2, '0')
-    const day = String(d.getDate()).padStart(2, '0')
-    return d.getFullYear() + '-' + m + '-' + day
+  /** 日期差: b - a 的天数(上海时区日历日, 输入 YYYY-MM-DD) */
+  function dayGap(a, b) {
+    if (!a || !b) return 99
+    const pa = a.split('-').map(Number)
+    const pb = b.split('-').map(Number)
+    const ta = Date.UTC(pa[0], pa[1] - 1, pa[2])
+    const tb = Date.UTC(pb[0], pb[1] - 1, pb[2])
+    return Math.round((tb - ta) / 86400000)
   }
 
+  /* 断签宽限: 昨天没学、前天学了 → 连击保留一天不清零(防止偶忘清零挫伤积极性);
+     隔两天及以上仍正常归零重新累计 */
   function touchStreak() {
     const today = W.todayStr()
     if (store.lastStudyDate === today) return
-    store.streak = store.lastStudyDate === yesterdayStr() ? store.streak + 1 : 1
+    const gap = dayGap(store.lastStudyDate, today)
+    if (gap === 1) {
+      store.streak = store.streak + 1
+    } else if (gap === 2) {
+      // 宽限一天: 连击数保持不变
+    } else {
+      store.streak = 1
+    }
     store.lastStudyDate = today
+  }
+
+  /** 宽限中(昨天没学但前天学了): 首页可提示「补上今天, 连击不断」 */
+  W.streakInGrace = function () {
+    if (!store.lastStudyDate) return false
+    const gap = dayGap(store.lastStudyDate, W.todayStr())
+    return gap === 2 && store.streak > 0
   }
 
   function bumpActivity(kind, n) {
@@ -205,6 +350,50 @@
     save(); emit()
   }
 
+  // ---------- 错因标签(六类, 纯规则归类, 零 AI) ----------
+  // 概念 / 计算 / 审题 / 记忆 / 实验操作 / 表达
+  W.WRONG_ERR_TAGS = ['概念', '计算', '审题', '记忆', '实验操作', '表达']
+
+  var CALC_STEM_RE = /[+\-−×÷=/%]|计算|求/
+  var NUM_RE = /\d/
+
+  /** 作答文本是否为空/未作答 */
+  function isBlankAnswer(s) {
+    var t = String(s == null ? '' : s).trim()
+    return !t || t === '未作答' || t === '(未作答)'
+  }
+
+  /**
+   * 错因自动归类(规则):
+   *   1. q.errTag 非空直接用(lab/visual/mock 等场景已人工标注)
+   *   2. userAnswer 为空/「未作答」, 或 作答时长 durationMs>0 且 <5000ms → 审题
+   *   3. 选择/填空 且 题干含数字运算符(+−-×÷=/% 或「计算」「求」) 且 userAnswer 与 answer 均含数字 → 计算
+   *      (选择题的 userAnswer 是字母, 调用方需同时传 userAnswerText/answerText 选项原文, 否则按字母判定)
+   *   4. 填空题 → 记忆; 其余 → 概念
+   */
+  W.classifyErrTag = function (q) {
+    q = q || {}
+    if (q.errTag) return q.errTag
+    if (isBlankAnswer(q.userAnswer)) return '审题'
+    if (typeof q.durationMs === 'number' && q.durationMs > 0 && q.durationMs < 5000) return '审题'
+    var qt = q.qType
+    if (qt === '填空' || qt === '选择') {
+      var stem = String(q.stem || '')
+      var hasOp = CALC_STEM_RE.test(stem)
+      var uaNum = NUM_RE.test(String(q.userAnswerText || q.userAnswer || ''))
+      var ansNum = NUM_RE.test(String(q.answerText != null ? q.answerText : (q.answer == null ? '' : q.answer)))
+      if (hasOp && uaNum && ansNum) return '计算'
+    }
+    if (qt === '填空') return '记忆'
+    return '概念'
+  }
+
+  /** 错题记录的展示用错因(空则「综合」, 仅可能出现在未经回填的异常数据上) */
+  W.errTagOf = function (q) {
+    var t = q && q.errTag
+    return t && W.WRONG_ERR_TAGS.indexOf(t) >= 0 ? t : (t || '综合')
+  }
+
   W.addWrongQuestion = function (q) {
     const now = Date.now()
     const id = q.id || W.wrongQuestionId(q.subject, q.qType, q.stem)
@@ -213,8 +402,14 @@
       existing.userAnswer = q.userAnswer
       existing.wrongCount = (existing.wrongCount || 1) + 1
       existing.lastWrongAt = now
+      existing.reviewStage = 0 // 又错了: 巩固周期从头计
+      existing.lastReviewAt = now
       existing.updatedAt = now
+      if (typeof q.durationMs === 'number') existing.durationMs = q.durationMs
+      // 存量记录补填错因标签: 新标注优先, 否则按规则归类(旧记录无 errTag 时)
+      if (!existing.errTag) existing.errTag = W.classifyErrTag(Object.assign({}, existing, { errTag: q.errTag || '' }))
     } else {
+      const errTag = W.classifyErrTag(q)
       store.wrongQuestions[id] = {
         id: id,
         subject: q.subject,
@@ -227,8 +422,13 @@
         answer: q.answer,
         analysis: q.analysis,
         userAnswer: q.userAnswer || '',
+        // 错因标签(六类): 场景标注优先(lab/visual/mock), 否则按作答行为自动归类
+        errTag: errTag,
+        durationMs: typeof q.durationMs === 'number' ? q.durationMs : undefined,
         wrongCount: 1,
         resolved: false,
+        reviewStage: 0, // 艾宾浩斯巩固轮次(0~4 → 1/2/4/7/15 天)
+        lastReviewAt: now,
         createdAt: q.createdAt || now,
         lastWrongAt: now,
         updatedAt: now,
@@ -291,6 +491,113 @@
     save(); emit()
   }
 
+  // ---------- 自定义闪卡(B2 视图/B3 面试产出; 复用同一套 FSRS 间隔) ----------
+  function flashcardId(front, back) {
+    return 'fc-' + W.wrongQuestionId('flashcard', String(front).slice(0, 60), String(back).slice(0, 60))
+  }
+
+  /** 加入闪卡: {front, back, source: 'view'|'mock'|'lab', kpIds?} → fid(重复内容返回已有 id) */
+  W.addFlashcard = function (input) {
+    if (!input || !String(input.front || '').trim() || !String(input.back || '').trim()) return null
+    const id = flashcardId(input.front, input.back)
+    if (store.flashcards[id]) {
+      store.flashcards[id].lastAt = Date.now()
+      save()
+      return { id: id, existed: true }
+    }
+    store.flashcards[id] = {
+      id: id,
+      front: String(input.front).slice(0, 300),
+      back: String(input.back).slice(0, 500),
+      source: input.source || 'custom',
+      kpIds: Array.isArray(input.kpIds) ? input.kpIds.slice(0, 6) : [],
+      box: 1,
+      due: Date.now(),
+      lastAt: Date.now(),
+      createdAt: Date.now(),
+      reps: 0,
+    }
+    save(); emit()
+    return { id: id, existed: false }
+  }
+
+  W.removeFlashcard = function (id) {
+    delete store.flashcards[id]
+    save(); emit()
+  }
+
+  /** 自评闪卡: rating 'good'|'fuzzy'|'again', 走与知识点同一套 FSRS 间隔(完整透传记忆状态) */
+  W.reviewFlashcard = function (id, rating) {
+    const fc = store.flashcards[id]
+    if (!fc) return
+    store.flashcards[id] = Object.assign(fc, W.nextSRSCard({ st: fc.st, df: fc.df, reps: fc.reps, box: fc.box, due: fc.due, lastAt: fc.lastAt }, rating))
+    bumpActivity('recalls')
+    save(); emit()
+  }
+
+  W.selectDueFlashcards = function (now) {
+    now = now || Date.now()
+    return Object.keys(store.flashcards)
+      .map(function (id) { return store.flashcards[id] })
+      .filter(function (fc) { return fc.due <= now })
+      .sort(function (a, b) { return a.due - b.due })
+  }
+
+  // ---------- 虚拟实验室成绩 ----------
+  /** 记录一次实验: scorePercent 0~100, lostSteps 丢分步骤 id 数组 */
+  W.recordLabRun = function (expId, scorePercent, lostSteps) {
+    const cur = store.labProgress[expId] || { bestScore: 0, runs: 0, lostSteps: [], lastAt: 0 }
+    cur.runs += 1
+    cur.bestScore = Math.max(cur.bestScore || 0, Math.round(scorePercent) || 0)
+    const seen = {}
+    for (const s of cur.lostSteps || []) seen[s] = true
+    for (const s of lostSteps || []) seen[s] = true
+    cur.lostSteps = Object.keys(seen)
+    cur.lastAt = Date.now()
+    store.labProgress[expId] = cur
+    save(); emit()
+  }
+
+  // ---------- 模拟面试报告 ----------
+  /** 保存报告(仅保留最近 30 份) → rid */
+  W.saveMockReport = function (input) {
+    if (!input || !input.report) return null
+    const now = Date.now()
+    const rid = 'mr-' + W.wrongQuestionId('mock', input.setId || input.sceneId || '', String(now))
+    store.mockReports[rid] = {
+      rid: rid,
+      sceneId: input.sceneId,
+      setId: input.setId,
+      persona: input.persona || 'standard',
+      answers: input.answers || [],
+      report: input.report,
+      createdAt: now,
+    }
+    // 上限 30 份: 删最旧
+    const rids = Object.keys(store.mockReports).sort(function (a, b) {
+      return store.mockReports[a].createdAt - store.mockReports[b].createdAt
+    })
+    while (rids.length > 30) delete store.mockReports[rids.shift()]
+    save(); emit()
+    return rid
+  }
+
+  // ---------- AI 配额展示(仅 UX 预展示; 真实账本在服务端) ----------
+  /** 记录服务端返回的剩余额度: setAiQuota('chat', {remaining, resetAt}) */
+  W.setAiQuota = function (feature, q) {
+    if (!feature || !q || typeof q.remaining !== 'number') return
+    const day = W.todayStr()
+    if (!store.aiQuota || store.aiQuota.day !== day) store.aiQuota = { day: day, features: {} }
+    store.aiQuota.features[feature] = { remaining: q.remaining, resetAt: q.resetAt || null }
+    save()
+    document.dispatchEvent(new CustomEvent('wgzx-ai-quota'))
+  }
+
+  W.aiQuotaOf = function (feature) {
+    if (!store.aiQuota || store.aiQuota.day !== W.todayStr()) return null
+    return (store.aiQuota.features || {})[feature] || null
+  }
+
   /** 错题选择器: 未攻克(按最近错误时间倒序) / 已攻克 */
   W.selectPendingWrong = function () {
     return Object.keys(store.wrongQuestions)
@@ -306,5 +613,57 @@
       .sort(function (a, b) { return b.updatedAt - a.updatedAt })
   }
 
+  // ---------- 错题重练排程(艾宾浩斯: 1/2/4/7/15 天五轮) ----------
+  W.WRONG_STAGE_DAYS = [1, 2, 4, 7, 15]
+
+  /** 某道错题的下次重练到期时间(旧记录无轮次字段时按第 1 轮计) */
+  W.wrongReviewDueAt = function (q) {
+    const stage = typeof q.reviewStage === 'number' ? q.reviewStage : 0
+    const days = W.WRONG_STAGE_DAYS[Math.min(Math.max(stage, 0), W.WRONG_STAGE_DAYS.length - 1)]
+    const base = q.lastReviewAt || q.lastWrongAt || q.createdAt || 0
+    return base + days * 24 * 60 * 60 * 1000
+  }
+
+  /** 今日到期该重练的错题(未攻克 + 已到期) */
+  W.selectDueWrongReview = function (now) {
+    now = now || Date.now()
+    return Object.keys(store.wrongQuestions)
+      .map(function (id) { return store.wrongQuestions[id] })
+      .filter(function (q) { return !q.resolved && W.wrongReviewDueAt(q) <= now })
+      .sort(function (a, b) { return W.wrongReviewDueAt(a) - W.wrongReviewDueAt(b) })
+  }
+
+  /**
+   * 错题重练提交: passed=true 进入下一轮间隔(满 5 轮自动归入已攻克);
+   * passed=false 记一次错误并从第 1 轮重新开始。
+   * 返回 'graduated' | 'passed' | 'failed'
+   */
+  W.retestWrong = function (id, passed, userAnswer) {
+    const q = store.wrongQuestions[id]
+    if (!q) return null
+    const now = Date.now()
+    q.lastReviewAt = now
+    if (userAnswer != null && userAnswer !== '') q.userAnswer = userAnswer
+    if (passed) {
+      const stage = typeof q.reviewStage === 'number' ? q.reviewStage : 0
+      q.reviewStage = stage + 1
+      if (q.reviewStage >= W.WRONG_STAGE_DAYS.length) {
+        q.resolved = true
+        q.updatedAt = now
+        save(); emit()
+        return 'graduated'
+      }
+    } else {
+      q.wrongCount = (q.wrongCount || 1) + 1
+      q.reviewStage = 0
+      q.lastWrongAt = now
+    }
+    q.updatedAt = now
+    save(); emit()
+    return passed ? 'passed' : 'failed'
+  }
+
   load()
+  // 旧版错题(无 errTag)按规则一次性回填错因标签
+  backfillErrTags()
 })()

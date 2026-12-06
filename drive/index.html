@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.json" />
   <!-- 主题：在首帧渲染前同步应用，避免闪色 -->
   <script src="assets/js/theme.js?v=5"></script>
-  <link rel="stylesheet" href="assets/css/style.css?v=10" />
+  <link rel="stylesheet" href="assets/css/style.css?v=11" />
   <link rel="stylesheet" href="assets/css/accent.css?v=1" />
   <!-- D3：AI 管理大师磁贴图标并入 tone-amber（原专用金色与 amber 色相仅差 2.8°，卡片描边金保留为品牌强调例外） -->
   <style>
@@ -40,13 +40,13 @@
         </a>
         <a class="side-item" id="nav-tools" href="#">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4.5 4.5 0 0 0-6.09 5.9L3 17.8V21h3.2l5.6-5.61a4.5 4.5 0 0 0 5.9-6.09l-2.8 2.8-2.11-.7-.7-2.11 2.61-2.99Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="none"/></svg>
-          工具集 <i class="mono">17 款</i>
+          工具集 <i class="mono"><span data-site-count="local">24</span> 款</i>
         </a>
         <a class="side-item" id="nav-office" href="#">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7" width="17" height="12.5" rx="2.5" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3.5 12.5h17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>
           办公集 <i class="mono">4 款</i>
         </a>
-        <a class="side-item" id="nav-wgzx" href="https://wgzx.space.zhipuaidemo.cn" title="温故知新 · 初中全科复习平台（独立站）">
+        <a class="side-item" id="nav-wgzx" href="../wgzx/index.html" data-wgzx-link data-wgzx-fallback="https://wgzx.cc.cd/" title="温故知新 · 初中全科复习平台（同包优先，缺失时转独立站）">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10.6 5.1 8.6 4.5 6.1 4.5c-.9 0-1.6.7-1.6 1.6v11.3c0 .9.7 1.6 1.6 1.6 2.5 0 4.5.6 5.9 2 1.4-1.4 3.4-2 5.9-2 .9 0 1.6-.7 1.6-1.6V6.1c0-.9-.7-1.6-1.6-1.6-2.5 0-4.5.6-5.9 2Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="none"/><path d="M12 6.7v14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
           温故知新
         </a>
@@ -78,7 +78,7 @@
       <header class="topbar">
         <span class="topbar-date mono" id="topbar-date">—</span>
         <div class="topbar-actions">
-          <button class="topbar-search" id="pal-open" type="button" aria-label="打开全局搜索（Ctrl+K）" title="全局搜索（Ctrl+K）">
+          <button class="topbar-search" id="pal-open" type="button" data-palette-trigger aria-label="搜索工具、页面或操作（快捷键 Ctrl/⌘ + K）" title="搜索（Ctrl/⌘ + K）">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
             <span class="ts-text">全局搜索 · 工具 / 笔记 / 页面</span>
             <kbd class="mono ts-kbd">Ctrl K</kbd>
@@ -135,7 +135,7 @@
                 <i class="head-ic tone-violet" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/></svg></i>
                 工具快捷入口
               </h2>
-              <span class="chip chip-live mono">16 款可用</span>
+              <span class="chip chip-live mono"><span data-site-count="local">24</span> 款可用</span>
             </header>
             <!-- G3：静态 16 磁贴收敛为「8 高频 + 全部工具」入口，由 app.js 按最近使用渲染进 #quick-grid -->
             <div class="tool-grid" id="quick-grid" role="group" aria-label="工具快捷入口"></div>
@@ -227,9 +227,10 @@
 
   <!-- Supabase SDK：本地打包，不依赖任何 CDN（国内网络友好） -->
   <script src="assets/vendor/supabase.min.js"></script>
-  <script src="assets/js/config.js?v=7"></script>
-  <script src="assets/js/fx.js?v=2"></script>
-  <script src="assets/js/sidebar.js?v=11"></script>
-  <script src="assets/js/app.js?v=8"></script>
+  <script src="assets/js/config.js?v=9"></script>
+  <script src="assets/js/fx.js?v=3"></script>
+  <script src="assets/js/wgzx-nav.js?v=1"></script>
+  <script src="assets/js/sidebar.js?v=13"></script>
+  <script src="assets/js/app.js?v=9"></script>
 </body>
 </html>

@@ -453,6 +453,8 @@
     try {
       localStorage.removeItem('fuo-settings');
       localStorage.removeItem('fuo-recent-tools');
+      localStorage.removeItem('fuo-pinned-tools'); // v1.2.0：命令面板置顶
+      localStorage.removeItem('fuo-tool-heat');    // v1.2.0：工具热度（命令面板「常用」依据）
       localStorage.removeItem('fuo-tool-count');
       localStorage.removeItem('fu-theme');
       localStorage.removeItem('fuo-sidebar-mini');

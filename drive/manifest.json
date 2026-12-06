@@ -1,12 +1,16 @@
 {
   "name": "Fuo Tools",
   "short_name": "FuoTools",
-  "description": "Fuo Tools 工作台：13 款本地小工具 · 云笔记 · 收藏 · 设置，全部随开随用。",
+  "description": "Fuo Tools 工作台：开发者本地小工具集、云笔记、办公集、收藏与设置，打开即用，支持离线。",
+  "id": "/drive/",
   "lang": "zh-CN",
   "start_url": "/drive/",
   "scope": "/drive/",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
   "orientation": "any",
+  "categories": ["developer", "productivity", "utilities"],
+  "prefer_related_applications": false,
   "background_color": "#101014",
   "theme_color": "#101014",
   "icons": [
@@ -33,6 +37,99 @@
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "JSON 格式化",
+      "short_name": "JSON",
+      "url": "/drive/tool-cluster/json/",
+      "description": "格式化、压缩与校验 JSON 数据",
+      "icons": [
+        {
+          "src": "/drive/assets/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Base64 编解码",
+      "short_name": "Base64",
+      "url": "/drive/tool-cluster/base64/",
+      "description": "Base64 与 URL 安全 Base64 的编码与解码",
+      "icons": [
+        {
+          "src": "/drive/assets/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "时间戳转换",
+      "short_name": "时间戳",
+      "url": "/drive/tool-cluster/timestamp/",
+      "description": "Unix 时间戳与日期时间互转",
+      "icons": [
+        {
+          "src": "/drive/assets/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "UUID 生成器",
+      "short_name": "UUID",
+      "url": "/drive/tool-cluster/uuid/",
+      "description": "批量生成 UUID v4 并一键复制",
+      "icons": [
+        {
+          "src": "/drive/assets/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "二维码生成",
+      "short_name": "二维码",
+      "url": "/drive/tool-cluster/qrcode/",
+      "description": "把文本或链接转成二维码图片",
+      "icons": [
+        {
+          "src": "/drive/assets/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "图片压缩",
+      "short_name": "图片压缩",
+      "url": "/drive/tool-cluster/imgcom/",
+      "description": "纯本地压缩图片，不上传服务器",
+      "icons": [
+        {
+          "src": "/drive/assets/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "正则测试器",
+      "short_name": "正则",
+      "url": "/drive/tool-cluster/regex/",
+      "description": "在线测试正则表达式的匹配结果",
+      "icons": [
+        {
+          "src": "/drive/assets/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }

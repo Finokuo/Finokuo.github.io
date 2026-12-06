@@ -5,6 +5,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://mxvlyuteecnyencjebyt.supabase.co wss://mxvlyuteecnyencjebyt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="在线 URL 编解码工具，支持百分号编码解码与链接解析，逐项列出协议、主机、路径与查询参数，本地完成不上传。" />
   <title>URL 编解码 · Fuo Tools</title>
   <meta name="color-scheme" content="dark light" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23101014' stroke='rgba(255,255,255,0.28)' stroke-width='1'/%3E%3Cpath d='M11 23V9h10M11 16h8.5' stroke='white' stroke-width='2.6' stroke-linecap='round' fill='none'/%3E%3C/svg%3E" />
@@ -12,9 +13,9 @@
   <link rel="manifest" href="../../manifest.json" />
   <!-- 主题：在首帧渲染前同步应用，避免闪色 -->
   <script src="../../assets/js/theme.js?v=5"></script>
-  <link rel="stylesheet" href="../../assets/css/style.css?v=10" />
+  <link rel="stylesheet" href="../../assets/css/style.css?v=11" />
   <link rel="stylesheet" href="../../assets/css/accent.css?v=1" />
-  <link rel="stylesheet" href="../assets/css/tool.css?v=7" />
+  <link rel="stylesheet" href="../assets/css/tool.css?v=8" />
 </head>
 <body data-tool="url">
   <div class="shell">
@@ -48,6 +49,44 @@
         <div class="tool-body" id="tool-body"></div>
       </article>
       <p class="tc-foot mono">本地运行 · 输入不出本机 · <a id="tc-back" href="#">返回工具集</a></p>
+
+      <!-- H1/H2：使用指南 / 常见问题 / 安全说明（静态内容，供访客与搜索引擎读取） -->
+      <section class="card tc-guide" aria-labelledby="tc-guide-title">
+        <h2 id="tc-guide-title">URL 编解码使用指南</h2>
+        <p>粘贴 URL 或任意文本：点「编码 →」得到百分号编码，点「← 解码」还原；点「解析链接」把 URL 拆成协议、主机、路径、哈希，并列出全部查询参数，方便逐项核对。「结果当作输入」支持连续转换，「复制结果」保存输出。</p>
+        <h3>常见问题</h3>
+        <dl class="tc-faq">
+          <dt>为什么编码后中文变成一串 %E5%… ？</dt>
+          <dd>这是百分号编码的标准形态：中文等多字节字符按 UTF-8 拆成多个 <code>%XX</code> 片段，属于正常现象；还原时点「← 解码」即可。若提示解码失败，通常是输入里混了不合法的 % 序列。</dd>
+          <dt>「解析链接」和「编码」有什么区别？</dt>
+          <dd>解析不改变内容，只是把 URL 按结构拆开（协议、主机、路径、哈希、查询参数表）便于检查；编码 / 解码针对整个字符串转义，两者可配合使用。没有写协议的输入会按 <code>https://</code> 补全后再解析。</dd>
+        </dl>
+        <h3>安全说明</h3>
+        <p class="tc-guide-security"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.2" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="12" cy="15.2" r="1.3" fill="currentColor"/></svg><span>本工具在浏览器本地完成计算，输入内容不会上传到任何服务器；断网后仍可使用。</span></p>
+      </section>
+      <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "URL 编解码",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Web",
+        "inLanguage": "zh-CN",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" },
+        "description": "在线 URL 编解码工具，支持百分号编码解码与链接解析，逐项列出协议、主机、路径与查询参数，本地完成不上传。"
+      }
+      </script>
+      <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          { "@type": "Question", "name": "为什么编码后中文变成一串 %E5%… ？", "acceptedAnswer": { "@type": "Answer", "text": "这是百分号编码的标准形态：中文等多字节字符按 UTF-8 拆成多个 %XX 片段，属于正常现象；还原时点「← 解码」即可。若提示解码失败，通常是输入里混了不合法的 % 序列。" } },
+          { "@type": "Question", "name": "「解析链接」和「编码」有什么区别？", "acceptedAnswer": { "@type": "Answer", "text": "解析不改变内容，只是把 URL 按结构拆开（协议、主机、路径、哈希、查询参数表）便于检查；编码 / 解码针对整个字符串转义，两者可配合使用。没有写协议的输入会按 https:// 补全后再解析。" } }
+        ]
+      }
+      </script>
     </div>
   </main>
     </div>
@@ -57,9 +96,10 @@
 
   <!-- Supabase SDK：本地打包（登录守卫用），不依赖任何 CDN -->
   <script src="../../assets/vendor/supabase.min.js"></script>
-  <script src="../../assets/js/config.js?v=7"></script>
-  <script src="../../assets/js/fx.js?v=2"></script>
-  <script src="../../assets/js/sidebar.js?v=11"></script>
-  <script src="../assets/js/tool-page.js?v=8"></script>
+  <script src="../../assets/js/config.js?v=9"></script>
+  <script src="../../assets/js/fx.js?v=3"></script>
+  <script src="../../assets/js/wgzx-nav.js?v=1"></script>
+  <script src="../../assets/js/sidebar.js?v=13"></script>
+  <script src="../assets/js/tool-page.js?v=9"></script>
 </body>
 </html>

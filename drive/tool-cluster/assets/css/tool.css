@@ -470,3 +470,137 @@ a.tool { text-decoration: none; } /* 工作台跳转入口复用 .tool */
 .empty-state .empty-eyebrow { font-size: var(--fs-1); color: var(--faint); letter-spacing: 0.12em; margin: 0; }
 .empty-state b { font-size: var(--fs-4); font-weight: 600; color: var(--text-2); }
 .empty-state .empty-desc { font-size: var(--fs-2); color: var(--muted); line-height: 1.8; max-width: 420px; margin: 0; }
+
+/* =====================================================
+ * v8 · v1.2.0：本地处理标识（D3）、使用指南 / FAQ（H1+H2）、新工具通用构件
+ * ===================================================== */
+
+/* ---------- D3：目录卡片底部「本地运行」 ---------- */
+.tc-card-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-top: auto; position: relative; z-index: 1;
+}
+.tc-card-foot .tc-go { margin-top: 0; }
+.tc-card-local {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 8px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--card);
+  color: var(--faint); font-size: 10px; letter-spacing: 0.06em; white-space: nowrap;
+  transition: color 0.18s var(--ease), border-color 0.18s var(--ease);
+}
+.tc-card-local svg { width: 12px; height: 12px; flex: none; }
+.tc-card:hover .tc-card-local { color: var(--accent-bright); border-color: rgba(45, 212, 191, 0.4); }
+
+/* ---------- D3：工具页标题区「本地处理 · 数据未离开浏览器 · 断网后仍可用」 ---------- */
+.tc-local {
+  display: inline-flex; align-items: center; gap: 6px; flex: none;
+  margin-left: auto; padding: 5px 10px; border-radius: 999px;
+  border: 1px solid rgba(45, 212, 191, 0.35); background: rgba(45, 212, 191, 0.10);
+  color: var(--accent-bright); font-size: 11px; letter-spacing: 0.04em; white-space: nowrap;
+}
+.tc-local svg { flex: none; }
+.tc-local em {
+  font-style: normal; color: var(--faint);
+  padding-left: 8px; margin-left: 2px; border-left: 1px solid var(--border);
+}
+:root[data-theme="light"] .tc-local { border-color: rgba(13, 148, 136, 0.35); background: rgba(13, 148, 136, 0.08); }
+@media (max-width: 720px) {
+  .tc-tool-head { flex-wrap: wrap; }
+  .tc-local { margin-left: 0; }
+}
+
+/* ---------- H1：使用指南 / 常见问题 / 安全说明（静态 HTML，各工具页内） ---------- */
+.tc-guide { margin-top: 16px; padding: 18px 16px; }
+.tc-guide h2 { margin: 0 0 8px; font-size: 16px; font-weight: 800; letter-spacing: -0.01em; }
+.tc-guide h3 { margin: 16px 0 6px; font-size: 13px; font-weight: 700; color: var(--text-2); letter-spacing: 0.02em; }
+.tc-guide p { margin: 0; font-size: 13px; line-height: 1.8; color: var(--muted); }
+.tc-guide p code, .tc-faq dd code {
+  padding: 1px 5px; border-radius: 5px; background: var(--field-bg);
+  border: 1px solid var(--border); font-size: 12px; color: var(--text-2);
+}
+.tc-faq { margin: 0; display: grid; gap: 10px; }
+.tc-faq dt { font-size: 13px; font-weight: 700; color: var(--text); }
+.tc-faq dd { margin: 4px 0 0; font-size: 13px; line-height: 1.8; color: var(--muted); }
+.tc-guide-security {
+  display: flex; gap: 8px; align-items: flex-start;
+  margin-top: 8px; padding: 10px 12px; border-radius: 10px;
+  border: 1px solid rgba(45, 212, 191, 0.28); background: rgba(45, 212, 191, 0.07);
+  font-size: 13px; line-height: 1.7; color: var(--muted);
+}
+.tc-guide-security svg { flex: none; margin-top: 3px; color: var(--accent-bright); }
+@media (max-width: 720px) {
+  .tc-guide { padding: 14px 12px; }
+}
+
+/* ---------- v1.2.0 新工具通用构件（tools/*.js 复用，避免每个工具自写一套） ---------- */
+/* 分段切换（一个工具内的多种模式） */
+.tc-tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; border: 1px solid var(--border); background: var(--field-bg); margin-bottom: 12px; flex-wrap: wrap; }
+.tc-tabs button {
+  min-height: 36px; padding: 0 14px; border-radius: 9px; border: 1px solid transparent;
+  background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer;
+  transition: background 0.18s var(--ease), color 0.18s var(--ease), border-color 0.18s var(--ease);
+}
+.tc-tabs button:hover { color: var(--text); background: var(--hover-soft); }
+.tc-tabs button[aria-selected="true"] { color: var(--text); background: var(--card); border-color: var(--border); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
+/* 提示条：info / warn / err / ok */
+.tc-alert {
+  display: flex; gap: 8px; align-items: flex-start;
+  padding: 10px 12px; border-radius: 10px; font-size: 13px; line-height: 1.7; color: var(--muted);
+  border: 1px solid var(--border); background: var(--field-bg);
+}
+.tc-alert svg { flex: none; margin-top: 3px; }
+.tc-alert b { color: var(--text); font-weight: 700; }
+.tc-alert.is-ok { border-color: rgba(45, 212, 191, 0.32); background: rgba(45, 212, 191, 0.08); }
+.tc-alert.is-ok svg { color: var(--accent-bright); }
+.tc-alert.is-warn { border-color: rgba(250, 204, 21, 0.32); background: rgba(250, 204, 21, 0.08); }
+.tc-alert.is-warn svg { color: var(--warn); }
+.tc-alert.is-err { border-color: rgba(244, 113, 116, 0.36); background: rgba(244, 113, 116, 0.08); }
+.tc-alert.is-err svg { color: #f87171; }
+:root[data-theme="light"] .tc-alert.is-ok { border-color: rgba(13, 148, 136, 0.3); background: rgba(13, 148, 136, 0.07); }
+:root[data-theme="light"] .tc-alert.is-ok svg { color: #0d9488; }
+:root[data-theme="light"] .tc-alert.is-err svg { color: #be123c; }
+/* 键值行 */
+.tc-kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; font-size: 13px; }
+.tc-kv dt { color: var(--faint); white-space: nowrap; }
+.tc-kv dd { margin: 0; color: var(--text); word-break: break-all; }
+@media (max-width: 560px) { .tc-kv { grid-template-columns: 1fr; } .tc-kv dd { margin-bottom: 6px; } }
+/* 小表格（工具内结果，横向可滚动） */
+.tc-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+.tc-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.tc-table th, .tc-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+.tc-table tr:last-child td { border-bottom: none; }
+.tc-table th { color: var(--faint); font-weight: 700; font-size: 12px; letter-spacing: 0.04em; white-space: nowrap; background: var(--field-bg); }
+.tc-table td code, .tc-table th code { font-family: var(--mono, ui-monospace, monospace); font-size: 12px; }
+/* 标签胶囊 */
+.tc-chip {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px;
+  border: 1px solid var(--border); color: var(--muted); font-size: 12px; white-space: nowrap;
+}
+.tc-chip.is-ok { border-color: rgba(45, 212, 191, 0.36); color: var(--accent-bright); }
+.tc-chip.is-warn { border-color: rgba(250, 204, 21, 0.36); color: var(--warn); }
+.tc-chip.is-err { border-color: rgba(244, 113, 116, 0.4); color: #f87171; }
+:root[data-theme="light"] .tc-chip.is-ok { color: #0d9488; }
+:root[data-theme="light"] .tc-chip.is-err { color: #be123c; }
+/* 占比条（上下文预算 / token 占比等） */
+.tc-bar { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: var(--field-bg); border: 1px solid var(--border); }
+.tc-bar > i { display: block; height: 100%; min-width: 2px; }
+/* 行内操作链接（链式操作「→ 用 JSON 格式化」等） */
+.tc-link {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 10px;
+  border-radius: 8px; border: 1px solid rgba(45, 212, 191, 0.38); background: rgba(45, 212, 191, 0.08);
+  color: var(--accent-bright); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  transition: background 0.18s var(--ease), border-color 0.18s var(--ease), transform 0.18s var(--ease);
+}
+.tc-link:hover { background: rgba(45, 212, 191, 0.16); border-color: rgba(45, 212, 191, 0.6); transform: translateY(-1px); }
+.tc-link:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.tc-link svg { flex: none; }
+/* 结果列表行（弱点点检 / 解释条目等） */
+.tc-rows { display: grid; gap: 8px; }
+.tc-row {
+  display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start;
+  padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--card);
+  font-size: 13px; line-height: 1.7;
+}
+.tc-row > b { color: var(--text); }
+.tc-row > span { color: var(--muted); word-break: break-word; }
+.tc-row code { padding: 1px 5px; border-radius: 5px; background: var(--field-bg); border: 1px solid var(--border); font-size: 12px; color: var(--text-2); }

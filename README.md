@@ -138,23 +138,49 @@ git push -u origin main
 3. 下次访问根域名 → 已登录，直接进 `/drive/`；未登录 → 进 `/main/`
 4. 工作台「快捷笔记」支持**自动云同步**（防抖 900ms 保存到 Supabase）
 
-## 七、功能总览（v1.1.1）
+## 七、功能总览（v1.2.0）
 
-- **16 款本地工具**：JSON / 颜色 / 密码 / 文本统计 / 时间戳 / Base64 / UUID / Diff / 正则测试器 / 二维码 / 哈希 / URL / 图片压缩 / **JWT 解码器 / 进制转换（BigInt）/ Lorem 占位文本**
+- **24 款本地工具**（v1.2.0 由 16 款扩充）：JSON / 颜色 / 密码 / 文本统计 / 时间戳 / Base64 / UUID / Diff / 正则测试器 / 二维码 / 哈希 / URL / 图片压缩 / JWT 解码器（含弱点点检）/ 进制转换（BigInt）/ Lorem 占位文本 + **CORS 预检模拟器 / Token 估算与上下文预算 / 正则解释器 / Docker 配置生成器 / Markdown 表格生成器 / CSS·JS 压缩与美化 / API Mock 生成器 / 命名生成器**；连同云笔记共 25 款
 - **办公集（新工作区）**：**待办清单**（优先级/截止日/今日视图）· **习惯打卡**（GitHub 式热力图/连续天数）· **番茄钟**（专注统计/桌面通知）；本地优先 + office_data 云同步
 - **云笔记增强**：**置顶** · **公开分享链接 `/n/?id=`**（任何人可读）· **单篇导出 .md / 全部导出 ZIP（零依赖自实现）** · **版本历史（约 10 分钟一版，滚动 20 版可恢复）** · 拖拽笔记到文件夹
 - **主题色系统**：6 种强调色（青/橙/粉/紫/绿/金）× 亮暗模式，设置页一键切换全站生效
-- **Ctrl+K 命令面板**：搜工具 / 页面 / 笔记 / 办公工具 / 操作 + **笔记全文搜索（内容命中带上下文片段）**
+- **Ctrl/⌘+K 命令面板（首页与工作台全局可用）**：模糊搜索（前缀 / 子串 / 子序列，支持多词）+ 置顶工具（图钉或 Shift+Enter）+ 最近使用 / 常用 / 页面 / 操作 / 全部工具分组 + **笔记全文搜索（内容命中带上下文片段）**；`/` 键亦可呼出
+- **工具链式操作**：Base64 解码结果识别为 JSON / JWT 后一键带到对应工具；JSON 内（含嵌套）的 JWT 一键送 JWT 解码器；正则测试器 → 正则解释器逐段拆解
+- **AI 辅助（可选）**：JSON / 正则的「用 AI 解释」、命名生成器的 AI 候选、上下文裁剪建议；只连同源 `/api/ai/*`，后端未接入时入口自动隐藏
 - **工具热度榜**：目录页「常用」置顶（仅本机记录）
 - **工具配置分享**：密码生成器 / 颜色工具参数进 URL，复制链接即还原配置
 - **独立回收站页**：剩余天数进度条 · 批量恢复 · 清空
 - **图形化管理台** `/drive/admin/`（System 专属）：用户表格（搜索/封禁/改名）· 公告编辑器 · 审计日志时间线
 - **导出账号数据**：设置页一键导出全部笔记/收藏/资料为 JSON 备份
 - 公告系统 · 公开用户主页 · 修改密码/简介 · Terminal（新 `admin` 命令直达图形台）
-- **PWA 可安装** · 收藏系统 · 最近使用 · 亮暗主题 · 侧栏折叠 · System 账号封禁体系
-- **温故知新（v0.9.4 接入，v1.0.0 起迁独立站 `wgzx.space.zhipuaidemo.cn`）**：初中 7~9 年级九学科复习平台（243 章节 / 1414 知识点 / 73 篇必背），闪卡 SRS / 出题练习 / 错题本 / 背诵打卡 / 学习统计 / AI 答疑（可选），进度存本机 localStorage；工作台侧栏「温故知新」同标签页直达独立站（不新开标签）
+- **PWA 可安装 + 离线使用**：7 个应用快捷方式（JSON / Base64 / 时间戳 / UUID / 二维码 / 图片压缩 / 正则），首次访问后 24 个工具页断网可用 · 收藏系统 · 最近使用 · 亮暗主题 · 侧栏折叠 · System 账号封禁体系
+- **「本地处理」显性化**：每个工具页标注「本地处理 · 数据未离开浏览器 · 断网后仍可用」，目录卡片标注「本地运行」；涉及 AI 的操作在按钮旁单独提示
+- **温故知新（v1.1.2 并入静态版 v2.19，同包优先 + 缺失转独立站）**：初中 7~9 年级九学科复习平台（257 章节 / 1761 知识点 / 73 篇必背），知识点精讲 / 闪卡 SRS / 出题练习 / 错题本 / 背诵打卡 / 学习统计 / 3D 虚拟实验台 / 看图理解 / 模拟面试 / AI 答疑（可选），进度存本机 localStorage；首页页脚与工作台侧栏「温故知新」同标签页打开：包内存在则进 `/wgzx/`，不存在则自动转到独立站 `https://wgzx.cc.cd/`
 
 > v0.8.0 修复：进入工作台侧栏先显示邮箱再切用户名的闪烁（现在直接展示用户名）
+>
+> **v1.2.0 工具生态扩充 + 命令面板 / PWA / 动效降级 + EdgeOne 部署文档：**
+>
+> - **新增 8 款本地工具（16 → 24 款）**：CORS 预检模拟器 · Token 估算与上下文预算（含无关内容占比、窗口占用、对话成本 O(T²) 增长预警）· 正则解释器（逐段拆解 + 分组表 + 匹配高亮 + 回溯风险提示）· Docker 配置生成器（docker run / Dockerfile / Compose）· Markdown 表格生成器 · CSS / JS 压缩与美化（保守压缩，保留换行；字符串、模板字符串、正则原样保留）· API Mock 生成器（生成可部署的零依赖 Bun / Node mock 服务脚本、定义 JSON 与调用示例，页面内可模拟调用；**不提供在线临时 URL**）· 命名生成器（内置词典离线可用，AI 可选）。新工具的定义各自放在 `drive/tool-cluster/assets/js/tools/<slug>.js`，由 `tool-page.js`（v9）注册表自动并入目录卡片、收藏、使用记录与命令面板
+> - **现有工具增强**：JWT 解码器新增弱点点检（alg none、签名为空、exp 缺失 / 过期 / 有效期过长、iat 与 nbf 异常、标准声明缺失、payload 含敏感信息）；工具间链式操作三条通路（见上方功能总览）；JSON 与正则的 AI 解释按钮（后端就绪才显示，点击前明确提示内容会发送到站点 AI 服务）
+> - **AI 能力层** `drive/tool-cluster/assets/js/ai-client.js`：只连同源 `/api/ai/health` 与 `/api/ai/chat`（与温故知新同一契约），前端不内置任何网关地址或密钥；参考后端见 `server/ai-proxy.mjs`（零依赖 Node 18+ / Bun）
+> - **命令面板**：带评分的模糊搜索、置顶工具（本机保存，最多 8 个）、分组结果、首页接入；工作台顶栏与首页导航增加「搜索」入口
+> - **PWA**：manifest 修正过期描述，新增 `id` 与 7 个快捷方式；离线壳预缓存 24 个工具页、目录页与工具脚本（SHELL 27 → 64 条），工具页离线时回退到目录页；预缓存每个请求加 15 秒超时，避免个别请求长时间不返回导致离线壳装不上
+> - **动效降级**：视口小于 768px 时不启用面板后仰与卡片光斑，极光背景减小模糊与尺寸并放慢；帧率监视器连续 3 秒平均低于 30 FPS 时进入低功耗模式（停止持续动画，本次会话内保持，控制台执行 `FUO_FX.resetLow()` 可恢复）；系统开启「减少动效」时 Hero 为静态（保留渐变，仅停止动画）。首页没有粒子系统与 Three.js，以上针对现有的极光背景与面板后仰实现
+> - **口径统一（B2）**：站内统一为「25 款工具（24 款本地工具 + 云笔记）」，数值集中在 `drive/assets/js/config.js` 的 `FUO_SITE`，侧栏徽标、目录页与首页数字在运行时同步；目录页加载全部工具定义后会核对注册表条目数与该值是否一致（不一致时在控制台告警）
+> - **外部依赖本地化（B3）**：桌面版下载页不再引用 Google Fonts，Inter / JetBrains Mono / Fraunces 的拉丁字体改为同源自托管（约 290 KB），中文改用系统字体栈
+> - **工具页内容与结构化数据（H1/H2）**：24 个工具页与目录页增加使用指南、常见问题、安全说明，以及 Schema.org 的 SoftwareApplication 与 FAQPage
+> - **EdgeOne 部署文档（A1–A3）** `EDGEONE-DEPLOY.md`：规则引擎响应头的可粘贴清单（先 Report-Only 观察一周再强制）、CSP 审计结果与异常发现（wgzx 页面无 meta CSP 且支持用户自配 AI 端点、模拟面试用到麦克风，需单独策略）、Supabase 配置的实际位置（本站是纯静态站点，不读取平台环境变量）、生产分支核对步骤、上线回归清单
+> - **版本矩阵**：站本文案 v1.1.2→v1.2.0（首页徽标与品牌角标、法律页页脚、桌面版页脚、README 总览）；drive `config.js` v8→v9、`sidebar.js` v12→v13、`palette.js` v7→v8、`fx.js` v2→v3、`style.css` v10→v11、`settings-page.js` v3→v4、SW 注册参数 v9→v10、SW 缓存 fuo-shell-v15→v16、`tool-page.js` v8→v9、`tool.css` v7→v8；main `fx.js` v6→v7、`style.css` v12→v13；新增 `ai-client.js`、`tools/*.js`（8 个工具 + `patches.js`）、`drive/assets/css/palette.css`、`aimanager/assets/fonts/`、`server/`、`EDGEONE-DEPLOY.md`；SQL 无新增
+> - **本版未包含（需站长操作或留待后续版本）**：A1–A3 的 EdgeOne 控制台配置；AI 后端的实际部署（F1–F3 的前端已就绪）；G1–G3（云笔记实时同步、语义搜索、MCP 检查器，中期规划）；API Mock 的在线临时地址
+>
+> **v1.1.2 温故知新并入包 + 导航存在性探测：**
+>
+> - **「温故知新」导航改为「同包优先、缺失转独立站」**：main 页脚（首页 / 服务条款 / 隐私政策）与 drive 侧栏（29 个页面）的入口默认指向同包 `wgzx/index.html`，由新增的 `drive/assets/js/wgzx-nav.js` 在页面加载后后台探测：HTTP 200 且响应含 wgzx 入口标记（`subjects-core.js` 脚本引用）→ 保持本地；404 / 网络失败 / 被其它页面兜底（如托管平台 SPA 回退返回 200）→ 自动改指独立站 `https://wgzx.cc.cd/`；探测未完成时的首次点击会等待结果再跳，不会撞 404；`file://` 双击离线包时不探测、直接走本地。独立站地址集中在 `drive/assets/js/config.js` 的 `WGZX_FALLBACK`（drive）与各链接的 `data-wgzx-fallback`（main）
+> - **并入方式**：站长若决定不随包部署 wgzx，**直接删除 `wgzx/` 目录即可，无需改任何代码**，导航会自动转到独立站
+> - **wgzx 升级为静态版 v2.19**（9 学科 / 257 章节 / 1761 知识点 / 73 篇背诵；新增 3D 虚拟实验台、看图理解、模拟面试，学科数据按需加载 + 离线 SW），顶栏自带「返回 FuoTool」（`wgzx/js/header.js` 的 `FUOTOOL_URL` = `https://finokuo.cc.cd/`）
+> - **子目录部署适配（对静态版做了 4 处改动，其余文件原样）**：① `wgzx/sw-static.js` 预缓存清单与导航壳键全部改为相对本 SW 脚本的路径（根部署与 `/wgzx/` 子目录部署均成立）；② 缓存清理各自限定前缀——wgzx 的 `sw-static.js` 只清 `wg-*`、drive 的 `sw.js` 只清 `fuo*`，两个离线壳在同域下**互不清除**（原逻辑会互删）；③ `wgzx/manifest.webmanifest` 的 start_url / scope / icons / shortcuts 改为相对路径；④ `wgzx/index.html` 的 canonical / og:url / og:image / JSON-LD 以及 `wgzx/sitemap.xml`、根 `sitemap.xml` 的域名由沙盒演示域名改为 `wgzx.cc.cd`
+> - **版本矩阵**：站本文案 v1.1.1→v1.1.2（main 徽标 / 法律页页脚 / aimanager 页脚 web 版本号 / README 总览）；drive config.js v7→v8（30 HTML）、sidebar.js v11→v12（29 HTML）、app.js v8→v9（首页）、SW 注册参数 v8→v9、SW 缓存 fuo-shell-v14→v15（壳清单加入 wgzx-nav.js）；新增 `drive/assets/js/wgzx-nav.js?v=1`（drive 29 页 + main 3 页引用）；SQL 无新增
 >
 > **v1.1.1 全站视觉统一（v1.1.0 主页改版收官）+ Hero 面板后仰加大：**
 >
@@ -259,7 +285,7 @@ git push -u origin main
 | `drive/admin/` | 图形化管理台（System 专属，v0.8） |
 | `aimanager/index.html` | **v0.9 新增（v1.0.0 由 `fuotool/` 更名）**：AI 管理大师桌面版下载页（单文件自包含） |
 | `fuotool/index.html` | **v1.0.0 新增**：旧路径跳转壳（meta refresh → `/aimanager/`，noindex，老书签零断链） |
-| `wgzx/` | **v0.9.4 接入**：温故知新（初中全科复习，双击 index.html 亦可独立使用；`server.mjs` 为可选本地 AI 反代）；**v1.0.0 起入口迁至独立站 wgzx.space.zhipuaidemo.cn，本目录保留归档** |
+| `wgzx/` | **v1.1.2 更新为温故知新静态版 v2.19**（子目录适配：SW / manifest 相对路径、缓存清理限定自身前缀）：初中全科复习，双击 index.html 亦可独立使用，`server.mjs` 为可选本地 AI 反代；**站长可不随包部署——直接删除本目录即可，导航会自动转到独立站 wgzx.cc.cd** |
 | `main/terms.html` + `main/privacy.html` | **v0.9.1 新增**：服务条款 / 隐私政策（注册强制勾选） |
 | `_headers` / `robots.txt` / `sitemap.xml` | **v0.9.1 新增**：安全响应头 + SEO 爬虫规则 |
 | `assets/og-cover.png` | **v0.9.1 新增**：社交分享封面图（1200×630） |

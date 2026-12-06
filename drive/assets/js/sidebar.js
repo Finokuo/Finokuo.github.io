@@ -43,7 +43,7 @@
     if (!window.__FUO_PALETTE__) {
       window.__FUO_PALETTE__ = true;
       var s = document.createElement('script');
-      s.src = SELF_BASE + 'palette.js?v=7';
+      s.src = SELF_BASE + 'palette.js?v=8';
       document.head.appendChild(s);
     }
     // v0.9.5：全站反馈挂件（feedback.js 自带去重，右下角悬浮按钮）
@@ -58,7 +58,7 @@
       if ('serviceWorker' in navigator &&
           (location.protocol === 'https:' || location.hostname === 'localhost')) {
         var root = SELF_BASE.replace(/assets\/js\/$/, '');
-        navigator.serviceWorker.register(root + 'sw.js?v=8').catch(function () { /* ignore */ });
+        navigator.serviceWorker.register(root + 'sw.js?v=10').catch(function () { /* ignore */ });
       }
     } catch (e) { /* ignore */ }
   }
@@ -79,6 +79,10 @@
     qrcode: '二维码生成器', hash: '哈希计算', url: 'URL 编解码',
     imgcom: '图片压缩', jwt: 'JWT 解码器', radix: '进制转换',
     lorem: 'Lorem 占位文本', terminal: 'Terminal',
+    // v1.2.0 新增工具
+    cors: 'CORS 预检模拟器', tokens: 'Token 估算与上下文预算', 'regex-explain': '正则解释器',
+    docker: 'Docker 配置生成器', mdtable: 'Markdown 表格生成器', minify: 'CSS / JS 压缩与美化',
+    mock: 'API Mock 生成器', naming: '命名生成器',
     // 办公集子页
     todo: '待办清单', habit: '习惯打卡', pomodoro: '番茄钟',
   };
@@ -184,9 +188,11 @@
     out: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-2M10 12h10M17 9l3 3-3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
   };
 
-  function navItem(key, active, href, icon, label, badge) {
+  /* extra：可选的附加属性字符串（如 wgzx 的 data-wgzx-link / data-wgzx-fallback） */
+  function navItem(key, active, href, icon, label, badge, extra) {
     return '<a class="side-item' + (key === active ? ' is-active' : '') + '"' +
       (key === active ? ' aria-current="page"' : '') +
+      (extra || '') +
       ' href="' + href + '" title="' + label + '">' + icon + ' ' + label + (badge || '') + '</a>';
   }
 
@@ -198,7 +204,14 @@
     var office = PATHS.OFFICE || '../office/';
     var favorites = PATHS.FAVORITES || '../favorites/';
     var settings = PATHS.SETTINGS || '../settings/';
-    var wgzx = PATHS.WGZX || 'https://wgzx.space.zhipuaidemo.cn'; // v1.0.0：温故知新迁独立站，同标签页跳转
+    // v1.1.2：温故知新优先同包 wgzx/index.html；包内不存在时由 wgzx-nav.js 改跳独立站
+    var wgzx = PATHS.WGZX || '../wgzx/index.html';
+    var wgzxFallback = PATHS.WGZX_FALLBACK || 'https://wgzx.cc.cd/';
+    // v1.2.0（B2）：工具数量只取 config.js 的 FUO_SITE 单一口径，避免多处硬编码漂移
+    function toolCount() {
+      var n = window.FUO_SITE && window.FUO_SITE.toolsLocal;
+      return (typeof n === 'number' && n > 0) ? n : 16;
+    }
 
     aside.innerHTML =
       '<a class="brand" href="' + drive + '" title="返回工作台" aria-label="返回工作台">' +
@@ -209,9 +222,9 @@
       '</a>' +
       '<nav class="side-nav" aria-label="工作台导航">' +
         navItem('home', active, drive, IC.grid, '工作台', '') +
-        navItem('tools', active, cluster, IC.wrench, '工具集', '<i class="mono">17 款</i>') +
+        navItem('tools', active, cluster, IC.wrench, '工具集', '<i class="mono" id="sb-tool-count">' + toolCount() + ' 款</i>') +
         navItem('office', active, office, IC.brief, '办公集', '<i class="mono">4 款</i>') +
-        navItem('wgzx', active, wgzx, IC.book, '温故知新', '') +
+        navItem('wgzx', active, wgzx, IC.book, '温故知新', '', ' data-wgzx-link data-wgzx-fallback="' + wgzxFallback + '"') +
         navItem('favorites', active, favorites, IC.star, '收藏', '<i class="mono" id="sb-fav-count" data-fav-count hidden></i>') +
         navItem('settings', active, settings, IC.gear, '设置', '') +
       '</nav>' +
@@ -224,6 +237,8 @@
         '<button class="side-logout" id="sb-logout" type="button" title="退出登录" aria-label="退出登录">' + IC.out + '</button>' +
       '</div>';
     aside.hidden = false;
+    /* v1.1.2：侧栏为动态注入，渲染后立即接入温故知新的存在性探测（脚本缺失时静默跳过） */
+    if (window.FUO_WGZX) window.FUO_WGZX.scan(aside);
     /* G2：收藏徽标先用本地缓存即时填充（登录态下上次已知数量）；
      * 预览态 / 无缓存 / 0 保持 hidden 不占位，服务端复核在 loadFavCount。 */
     if (!PREVIEW) {

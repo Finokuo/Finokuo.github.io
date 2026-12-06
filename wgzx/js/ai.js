@@ -1,13 +1,11 @@
 // 温故知新静态版 · AI 能力层 + 小知聊天面板
 // ------------------------------------------------------------------
-// AI 服务来源(启动时自动探测, 用户可配置):
-//   1. site(站点 AI 后端) —— 优先走同源 /api/ai/*(托管环境/配套 server.mjs);
-//      同源后端不存在时, 自动改试代码内置的 GLM4 网关直连(配置写入代码, 不在设置界面展示)
-//   2. custom —— 用户自配 OpenAI 兼容端点(baseUrl + apiKey + model, 存 localStorage)
+// v2 安全整改: 前端不再内置任何网关地址/凭证, 一律走同源 /api/ai/*。
+//   1. site(站点 AI 后端) —— 同源 /api/ai/*(托管环境; 唯一内置通道)
+//   2. custom —— 用户自配 OpenAI 兼容端点(baseUrl + apiKey + model, 存本人 localStorage)
 //   3. none —— 无 AI: 出题自动降级为「本地题库生成」(解析知识点例题/要点), 其余给出引导
-//
-// 内置 GLM4 网关地址为多候选回退: 先试内网地址(平台/托管内网环境最快),
-// 不通再试公网地址(任何网络环境均可尝试), 任一可用即记住并沿用。
+// 配额: 服务端按日记账, 每次响应携带 quota:{remaining, resetAt}; 耗尽时返回
+//   429+quotaExhausted → 前端停止重试并提示明日恢复(真实账本仅在服务端)。
 // 朗读: 浏览器 speechSynthesis(离线可用, 无需后端)
 ;(function () {
   'use strict'
@@ -38,95 +36,11 @@
   }
 
   // ---------- 后端探测 ----------
-  // backendKind: 'api'(同源 /api/ai/*) | 'glm4'(内置 GLM4 网关直连) | null(无)
+  // backendKind: 'api'(同源 /api/ai/*) | null(无)
+  // v2: 已删除前端网关直连(安全), file:// 直开默认无 AI(custom 用户自配仍可用)
   ai.backend = false // 兼容旧引用(页脚下载入口等): 任一后端可用即为 true
   ai.backendKind = null
   ai.probed = false
-
-  // 内置 GLM4 网关(「站点 AI 后端」的直连出口; 配置写入代码, 不在设置界面展示)
-  // 地址候选: 内网优先 → 公网回退(内公网共用, 先试内网, 不行试公网)
-  var GLM4_URLS = [
-    'http://172.23.4.166:8080/v1', // 内网: 平台网关(沙箱/内网托管环境直达, 最快)
-    'https://internal-api.z.ai/v1', // 公网: 平台网关域名
-    'https://api.z.ai/api/v1', // 公网: Z.ai 官方 GLM API(OpenAI 兼容)
-  ]
-  var glm4Base = null // 探测成功后记住的可用地址(粘性, 避免每次都从头试)
-  var GLM4_HEADERS = {
-    'Content-Type': 'application/json',
-    Authorization: 'Bearer Z.ai',
-    'X-Z-AI-From': 'Z',
-    'X-Token': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiZDRiOTAzNzEtMWViMy00NjUwLWE2MTAtYmJkNDM3MjhmMTUwIiwiY2hhdF9pZCI6ImNoYXQtMTIwMGIwMjYtZTYyOS00NmUwLTljNWQtZjZjYWFjZmRmZjcxIiwicGxhdGZvcm0iOiJ6YWkifQ.1WuS0XcKfTGp4YxOnzQuFyz02XxEdueAOkl3a1e3UUM',
-    'X-Chat-Id': 'chat-1200b026-e629-46e0-9c5d-f6caacfdff71',
-    'X-User-Id': 'd4b90371-1eb3-4650-a610-bbd43728f150',
-  }
-  var GLM4_PROBE_KEY = 'wgzx-ai-glm4-probe-v1'
-
-  function glm4Once(base, body, timeoutMs) {
-    return fetch(base + '/chat/completions', {
-      method: 'POST',
-      headers: GLM4_HEADERS,
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(timeoutMs || 40000),
-    }).then(function (res) {
-      if (!res.ok) throw new Error('AI 服务返回 ' + res.status)
-      return res.json()
-    }).then(function (data) {
-      var reply = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content
-      if (!reply) throw new Error('AI 返回了空回复')
-      return reply
-    })
-  }
-
-  // 多候选回退: 先试已记住的可用地址, 否则按「内网 → 公网」顺序依次尝试
-  function glm4Raw(body, timeoutMs) {
-    var bases = glm4Base ? [glm4Base] : GLM4_URLS.slice()
-    var i = 0
-    function next() {
-      if (i >= bases.length) return Promise.reject(new Error('GLM4 网关内网/公网地址均不可达'))
-      var base = bases[i++]
-      return glm4Once(base, body, timeoutMs).then(function (reply) {
-        glm4Base = base // 成功: 记住该地址, 后续请求直连
-        return reply
-      }).catch(function (e) {
-        if (glm4Base === base) glm4Base = null // 记住的地址失效, 重新探测
-        return next()
-      })
-    }
-    return next()
-  }
-
-  // 内置 GLM4 直连 chat(与自定义端点同构: system + messages; 网关固定模型, 不传 model, 关闭思维链)
-  function glm4Chat(system, messages, temperature, timeoutMs) {
-    return glm4Raw({
-      messages: [{ role: 'system', content: system }].concat(messages),
-      thinking: { type: 'disabled' },
-      temperature: temperature == null ? 0.6 : temperature,
-    }, timeoutMs)
-  }
-
-  // GLM4 可达性探测(结果缓存: 成功 6h / 失败 5min —— 失败可能是同源后端冷启动的暂时状态, 缓存过长会让 AI 长时间显示不可用)
-  function probeGlm4() {
-    try {
-      var raw = localStorage.getItem(GLM4_PROBE_KEY)
-      if (raw) {
-        var c = JSON.parse(raw)
-        if (c && typeof c.at === 'number' && typeof c.ok === 'boolean') {
-          if (Date.now() - c.at < (c.ok ? 21600000 : 300000)) {
-            if (c.ok && c.base && GLM4_URLS.indexOf(c.base) >= 0) glm4Base = c.base
-            return Promise.resolve(c.ok)
-          }
-        }
-      }
-    } catch (e) { /* ignore */ }
-    glm4Base = null
-    return glm4Raw({ messages: [{ role: 'user', content: 'OK' }], thinking: { type: 'disabled' }, max_tokens: 4 }, 8000)
-      .then(function () { return true })
-      .catch(function () { return false })
-      .then(function (ok) {
-        try { localStorage.setItem(GLM4_PROBE_KEY, JSON.stringify({ ok: ok, at: Date.now(), base: glm4Base || '' })) } catch (e) { /* ignore */ }
-        return ok
-      })
-  }
 
   // 探测失败后的自动重试(45s 一次, 最多 10 次): 后端冷启动/网络抖动恢复后自动接回, 无需手动刷新
   var probeRetryTimer = null
@@ -145,9 +59,6 @@
     if (ai.config.mode === 'site' && !ai.backendKind) { probeRetryCount = 0; ai.probe() }
   })
 
-  // 同源 /api/ai/health 探测(带重试): 冷启动时首个请求可能要编译路由(可达十几秒),
-  // 单次 3s 超时会在服务刚启动时误判「无 AI」, 进而落入浏览器直连 GLM4(公网环境不可达)
-  // 并把失败缓存 30 分钟 —— 这是「AI 服务不管用」的主因。改为三轮递增超时 + 失败短缓存 + 自动重试。
   function probeHealth(attempt, onOk, giveUp) {
     var timeouts = [4000, 9000, 18000]
     var ms = timeouts[Math.min(attempt, timeouts.length - 1)]
@@ -157,11 +68,7 @@
         if (j && j.ok) return j
         throw new Error('health not ok')
       })
-      .then(function () {
-        // 同源后端可用: 清掉 GLM4 失败缓存, 避免残留误判
-        try { localStorage.removeItem(GLM4_PROBE_KEY) } catch (e) { /* ignore */ }
-        onOk()
-      })
+      .then(onOk)
       .catch(function () {
         if (attempt < 2) probeHealth(attempt + 1, onOk, giveUp)
         else giveUp()
@@ -182,12 +89,9 @@
         if (probeRetryCount <= PROBE_RETRY_MAX) scheduleProbeRetry()
       }
     }
-    var tryGlm4 = function () {
-      probeGlm4().then(function (ok) { finish(ok ? 'glm4' : null) })
-    }
-    // file:// 无同源后端, 直接试内置 GLM4 直连
-    if (location.protocol === 'file:') return tryGlm4()
-    probeHealth(0, function () { finish('api') }, tryGlm4)
+    // v2: 不再回退前端网关直连; file:// 直开只能用用户自配 custom 端点
+    if (location.protocol === 'file:') { finish(null); return }
+    probeHealth(0, function () { finish('api') }, function () { finish(null) })
   }
 
   ai.hasAI = function () {
@@ -220,6 +124,27 @@
     })
   }
 
+  /** 服务端配额回写: 响应带 quota 字段时刷新本地展示(仅 UX, 真实账本在服务端) */
+  function recordQuota(j) {
+    try {
+      if (j && j.quota && j.quota.feature && typeof j.quota.remaining === 'number') {
+        W.setAiQuota(j.quota.feature, j.quota)
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  /** 配额耗尽统一提示(429 quotaExhausted; 停止重试链) */
+  function quotaToast(resetAt) {
+    var when = '明早 0 点'
+    if (resetAt) {
+      try {
+        var d = new Date(resetAt)
+        when = '今天 ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')
+      } catch (e) { /* ignore */ }
+    }
+    W.toast('今日 AI 额度已用完(' + when + '恢复)。可先使用本地功能: 出题已自动切换本地题库', 'error', 5000)
+  }
+
   // ---------- 答疑 ----------
   const CHAT_SYSTEM = '你是「温故知新」初中复习平台的 AI 学习助手「小知」,面向 7-9 年级的初中生。\n' +
     '你的职责: 帮助学生复习初中语文、数学、英语、物理、化学、生物、历史、地理、道德与法治九大学科。\n' +
@@ -238,7 +163,6 @@
     if (ai.config.mode === 'custom') {
       return customChat(system, msgs, 0.6, 40000)
     }
-    if (ai.backendKind === 'glm4') return glm4Chat(system, msgs, 0.6, 40000)
     if (ai.backendKind !== 'api') {
       // 触发一次后台重探(冷启动恢复后自动接回); 15s 节流避免频繁探测
       var now = Date.now()
@@ -255,7 +179,12 @@
       signal: AbortSignal.timeout(40000),
     }).then(function (res) {
       return res.json().then(function (j) {
-        if (!res.ok) throw new Error(j && j.error ? j.error : '请求失败(' + res.status + ')')
+        recordQuota(j)
+        if (!res.ok) {
+          if (res.status === 429 && j && j.quotaExhausted) { quotaToast(j.resetAt); throw new Error('今日 AI 额度已用完, 明早 0 点恢复') }
+          if (res.status === 429 && j && j.deviceLimited) throw new Error(j.error || '今日你的提问次数已用完')
+          throw new Error(j && j.error ? j.error : '请求失败(' + res.status + ')')
+        }
         return j
       })
     }).then(function (j) {
@@ -266,14 +195,11 @@
 
   // ---------- 费曼讲解评估 ----------
   ai.teachCheck = function (input) {
-    const prompt = '你是一位初中' + (input.subject || '') + '老师。学生正在用费曼学习法向你讲解知识点《' + input.title + '》。\n' +
-      '知识点标准内容:\n' + input.content.slice(0, 1200) + '\n\n学生的讲解:\n' + input.explanation.slice(0, 1200) + '\n\n' +
-      '请严格输出 JSON(不要 markdown 代码块): {"level":"excellent|good|gaps","score":0到100整数,"strengths":["讲对的要点"],"gaps":["遗漏或讲错的要点"],"suggestion":"一条提升建议"}。level: excellent=讲得透, good=基本到位, gaps=有明显缺口。'
     if (ai.config.mode === 'custom') {
+      const prompt = '你是一位初中' + (input.subject || '') + '老师。学生正在用费曼学习法向你讲解知识点《' + input.title + '》。\n' +
+        '知识点标准内容:\n' + input.content.slice(0, 1200) + '\n\n学生的讲解:\n' + input.explanation.slice(0, 1200) + '\n\n' +
+        '请严格输出 JSON(不要 markdown 代码块): {"level":"excellent|good|gaps","score":0到100整数,"strengths":["讲对的要点"],"gaps":["遗漏或讲错的要点"],"suggestion":"一条提升建议"}。level: excellent=讲得透, good=基本到位, gaps=有明显缺口。'
       return customChat('你是初中老师, 只输出 JSON。', [{ role: 'user', content: prompt }], 0.3, 30000).then(parseJSONLoose)
-    }
-    if (ai.backendKind === 'glm4') {
-      return glm4Chat('你是初中老师, 只输出 JSON。', [{ role: 'user', content: prompt }], 0.3, 30000).then(parseJSONLoose)
     }
     if (ai.backendKind !== 'api') return Promise.reject(new Error('未连接 AI 后端'))
     return fetch('/api/ai/teach-check', {
@@ -283,7 +209,11 @@
       signal: AbortSignal.timeout(30000),
     }).then(function (res) {
       return res.json().then(function (j) {
-        if (!res.ok) throw new Error(j && j.error ? j.error : '请求失败(' + res.status + ')')
+        recordQuota(j)
+        if (!res.ok) {
+          if (res.status === 429 && j && j.quotaExhausted) { quotaToast(j.resetAt); throw new Error('今日 AI 额度已用完, 明早 0 点恢复') }
+          throw new Error(j && j.error ? j.error : '请求失败(' + res.status + ')')
+        }
         return j
       })
     })
@@ -318,7 +248,7 @@
     return ai.chat([{ role: 'user', content: userMsg }], { title: input.topic, content: String(input.stem).slice(0, 280) })
   }
 
-  // ---------- 大题题型建议 ----------
+  // ---------- 大题题型建议(纯本地, 零 AI 调用; 配额约束下的固化数据) ----------
   const BIGQ_PRESETS = {
     数学: ['二次函数综合题', '几何综合题', '圆的综合题', '相似综合题', '动点与最值问题', '新定义压轴题', '反比例函数综合题', '实际应用题'],
     物理: ['力学综合题', '电学综合题', '力电综合题', '浮力与压强综合题', '实验探究题'],
@@ -333,37 +263,13 @@
   W.bigqPresets = function (subject) { return BIGQ_PRESETS[subject] || ['综合题'] }
 
   ai.suggestBig = function (input) {
-    // 直连端点: 自定义 OpenAI 兼容 或 内置 GLM4 网关
-    var direct = null
-    if (ai.config.mode === 'custom' && ai.config.baseUrl) direct = customChat
-    else if (ai.backendKind === 'glm4') direct = glm4Chat
-    if (direct) {
-      const prompt = '初中' + input.subject + (input.chapters && input.chapters.length ? '，章节范围: ' + input.chapters.join('、') : '') + '。' +
-        '参照各地期中/期末卷惯例, 推荐 3~5 个常考压轴大题题型。严格输出 JSON 数组: [{"label":"题型名","count":建议题数整数,"reason":"一句话理由"}]'
-      return direct('你是初中教研员, 只输出 JSON。', [{ role: 'user', content: prompt }], 0.3, 30000)
-        .then(function (t) { const m = String(t).match(/\[[\s\S]*\]/); return JSON.parse(m ? m[0] : '[]') })
-        .then(function (arr) { return (arr || []).filter(function (s) { return s && s.label }).slice(0, 5) })
-    }
-    if (ai.backendKind !== 'api') {
-      // 无后端: 用静态预设(每个 1 题)
-      return Promise.resolve(W.bigqPresets(input.subject).slice(0, 5).map(function (label) {
-        return { label: label, count: 1, reason: '各地期末/中考常见压轴题型' }
-      }))
-    }
-    return fetch('/api/quiz/suggest-big', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(input),
-      signal: AbortSignal.timeout(30000),
-    }).then(function (res) {
-      return res.json().then(function (j) {
-        if (!res.ok) throw new Error(j && j.error ? j.error : '请求失败(' + res.status + ')')
-        return (j.suggestions || []).filter(function (s) { return s && typeof s.label === 'string' && s.label.trim() }).slice(0, 5)
-      })
-    })
+    // v2: 配额设计 —— 题型建议为固化本地数据, 不再调用任何 AI(原 1 次/场消耗清零)
+    return Promise.resolve(W.bigqPresets(input.subject).slice(0, 5).map(function (label) {
+      return { label: label, count: 1, reason: '各地期末/中考常见压轴题型' }
+    }))
   }
 
-  // ---------- 出题(多轮同步命题 / 自定义端点 / 本地降级) ----------
+  // ---------- 出题(单轮同步命题 / 自定义端点 / 本地降级) ----------
   const QUIZ_SYSTEM = '你是初中出题专家, 面向 7-9 年级学生。你只输出一个 JSON 数组, 不要输出任何其他文字、不要 markdown 代码块。\n' +
     '数组每项: {"topic":"所属知识点/章节名","stem":"题干, 填空题用 ____ 表示空位","options":["仅选择题恰好4项,不含ABCD前缀"],"figure":可选白名单SVG字符串(不要用),"answer":"选择题为单个大写字母,填空为答案文本,大题为参考答案要点","analysis":"解析/评分要点"}\n' +
     '命题要求: 题目严格贴合初中知识范围; 选项无"以上都对"; 题干自包含; 答案必须唯一且正确。'
@@ -373,12 +279,17 @@
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(req),
-      signal: AbortSignal.timeout(36000),
+      // 客户端中止须宽于服务端最长合法响应(双批次串行, 大题最长约 44s),
+      // 否则题量较大时会出现「服务端 200 已回、客户端已超时中止」的竞态
+      signal: AbortSignal.timeout(50000),
     }).then(function (res) {
       return res.json().then(function (j) {
+        recordQuota(j)
         if (!res.ok) {
           const err = new Error(j && j.error ? j.error : '请求失败(' + res.status + ')')
           err.rateLimited = !!(j && j.rateLimited)
+          err.quotaExhausted = !!(j && j.quotaExhausted)
+          err.deviceLimited = !!(j && j.deviceLimited)
           err.retryAfterSec = j && j.retryAfterSec
           throw err
         }
@@ -392,60 +303,47 @@
     req.count = total
     onProgress = onProgress || function () {}
 
-    // 路径 1: 站点同源后端(多轮同步命题, 与原版协议一致)
+    // 路径 1: 站点同源后端 —— 单轮请求出整卷(服务端一次请求内分批, 配额 1 场 ≤2 次上游调用)
+    // v2 配额约束: 不再多轮循环补齐(原一场最多 12 次上游调用); 不足题量直接返回并提示
     if (ai.config.mode !== 'custom' && ai.backendKind === 'api') {
-      const collected = []
-      const seen = new Set()
-      const MAX_ROUNDS = 6
-      const deadline = Date.now() + 240000
-      let round = 0
-      let emptyRounds = 0
-      let calibNote
-
       onProgress(0, total)
-      function attempt() {
-        if (collected.length >= total || round >= MAX_ROUNDS || Date.now() >= deadline) {
-          if (!collected.length) return Promise.reject(new Error('这组题目没能出好, 请稍后重试或调整参数(如减少题量/换难度)'))
-          return Promise.resolve({ questions: collected.slice(0, total), calibNote: calibNote })
-        }
-        round++
-        const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms) }) }
-        return siteQuizBatch(Object.assign({}, req, {
-          count: total - collected.length,
-          round: round,
-          existingStems: collected.map(function (q) { return q.stem.slice(0, 60) }).slice(-60),
-        })).then(function (res) {
-          if (res.rateLimited) return sleep(Math.max(12, Math.min(75, res.retryAfterSec || 25)) * 1000).then(attempt)
-          if (res.calibNote) calibNote = res.calibNote
-          let fresh = 0
-          for (const q of res.questions || []) {
-            const key = q.stem.slice(0, 60)
-            if (seen.has(key)) continue
-            seen.add(key); collected.push(q); fresh++
+      return siteQuizBatch(req).then(
+        function (res) {
+          const questions = (res.questions || []).slice(0, total)
+          const notes = []
+          if (res.calibNote) notes.push(res.calibNote)
+          if (questions.length < total) {
+            notes.push('本批出好 ' + questions.length + ' 题(不足 ' + total + ' 题)。可再点一次「生成」补一卷, 或适当放宽出题范围')
           }
-          onProgress(Math.min(collected.length, total), total)
-          if (fresh === 0) { emptyRounds++; if (emptyRounds >= 3) round = MAX_ROUNDS } else emptyRounds = 0
-          return attempt()
-        }).catch(function (e) {
-          if (collected.length) return attempt()
+          if (!questions.length) {
+            throw new Error('这组题目没能出好, 请稍后重试或调整参数(如减少题量/换难度/放宽范围)')
+          }
+          onProgress(questions.length, total)
+          return { questions: questions, calibNote: notes.join('。') || undefined }
+        },
+        function (e) {
+          if (e && e.quotaExhausted) {
+            quotaToast(e.resetAt)
+            // 配额耗尽: 自动本地降级(功能不塌, 只是变朴素), UI 明确标注
+            const questions = W.localQuiz(req, total)
+            if (questions.length) {
+              return { questions: questions, calibNote: '离线兜底模式: 今日 AI 额度已用完, 本卷由本机知识库自动生成' }
+            }
+          }
           throw e
-        })
-      }
-      return attempt()
+        },
+      )
     }
 
-    // 路径 2: 直连端点(自定义 OpenAI 兼容 / 内置 GLM4 网关, 分批单轮)
-    var directChat = null
-    if (ai.config.mode === 'custom' && ai.config.baseUrl) directChat = customChat
-    else if (ai.backendKind === 'glm4') directChat = glm4Chat
-    if (directChat) {
+    // 路径 2: 用户自定义 OpenAI 兼容端点(单轮, 该端点为用户自有额度)
+    if (ai.config.mode === 'custom' && ai.config.baseUrl) {
       const scope = (req.chapters && req.chapters.length ? '章节: ' + req.chapters.join('、') + '。' : '') +
         (req.topics && req.topics.length ? '考点: ' + req.topics.join('、') + '。' : '') +
         (req.note ? '备注: ' + req.note + '。' : '')
       const bigType = req.bigType ? '大题题型为「' + req.bigType + '」。' : ''
       const userPrompt = '学科: ' + req.subject + '。题型: ' + req.qType + '。难度: ' + req.difficulty + '。' + bigType + scope + '请出 ' + req.count + ' 道。'
       onProgress(0, total)
-      return directChat(QUIZ_SYSTEM, [{ role: 'user', content: userPrompt }], 0.7, 90000).then(function (text) {
+      return customChat(QUIZ_SYSTEM, [{ role: 'user', content: userPrompt }], 0.7, 90000).then(function (text) {
         let arr = []
         try { const m = String(text).match(/\[[\s\S]*\]/); arr = JSON.parse(m ? m[0] : '[]') } catch (e) { /* ignore */ }
         const questions = (arr || []).filter(function (q) { return q && q.stem && q.answer }).slice(0, total).map(function (q) {
@@ -457,7 +355,7 @@
       })
     }
 
-    // 路径 3: 无 AI —— 本地题库生成
+    // 路径 3: 无 AI —— 本地题库生成(零调用; AI 不可用/配额耗尽时功能不塌)
     onProgress(0, total)
     return new Promise(function (resolve) {
       setTimeout(function () {
@@ -660,6 +558,17 @@
   ai.closePanel = function () {
     if (panelEl) panelEl.classList.add('hidden')
     panelOpen = false
+  }
+
+  /** 预填问题并直接发送给小知(错题变式题/快捷提问等场景) */
+  ai.ask = function (text) {
+    ai.openPanel()
+    if (!panelEl) return
+    const input = panelEl.querySelector('.ai-input-row textarea')
+    const sendBtn = panelEl.querySelector('.ai-input-row .btn')
+    if (!input || !sendBtn) return
+    input.value = String(text || '')
+    sendBtn.click()
   }
 
   ai.setContext = function (ctx) {

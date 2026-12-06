@@ -353,6 +353,13 @@
     }
 
     function ratingRow() {
+      // 评级按钮副文案: 用 FSRS 预计算三档间隔(「6 天后再见」), 让自评有预期
+      var prev = W.store.srs[state.deck[state.idx].kp.uid]
+      var now = Date.now()
+      function preview(rating) {
+        var next = W.nextSRSCard(prev, rating, now)
+        return W.fmtInterval(next.due - now) + '后再见'
+      }
       function rbtn(label, sub, rating, icon, color) {
         return W.h(
           'button',
@@ -365,9 +372,9 @@
       return W.h(
         'div',
         { class: 'rating-row' },
-        rbtn('会了', '间隔拉长', 'good', 'check-circle', 'var(--success)'),
-        rbtn('模糊', '近期再考', 'fuzzy', 'refresh', 'var(--warning)'),
-        rbtn('不会', '重头再来', 'bad', 'x', 'var(--danger)'),
+        rbtn('会了', preview('good'), 'good', 'check-circle', 'var(--success)'),
+        rbtn('模糊', preview('fuzzy'), 'fuzzy', 'refresh', 'var(--warning)'),
+        rbtn('不会', preview('bad'), 'bad', 'x', 'var(--danger)'),
       )
     }
 
@@ -431,7 +438,7 @@
       )
       if (showBody) {
         wrap.appendChild(ratingRow())
-        wrap.appendChild(W.h('p', { class: 'muted small', style: { textAlign: 'center', marginTop: '6px' } }, '自评后自动进入间隔重复: 会了 = 间隔拉长, 不会 = 近期再考'))
+        wrap.appendChild(W.h('p', { class: 'muted small', style: { textAlign: 'center', marginTop: '6px' } }, '自评后按间隔重复(FSRS)自动排期: 目标记住率 ' + Math.round(W.targetRetention() * 100) + '% · 按钮下方为预计下次复习间隔'))
       } else {
         wrap.appendChild(W.h('p', { class: 'muted small', style: { textAlign: 'center', marginTop: '6px' } }, '先回忆, 再翻面对照自评'))
       }
@@ -463,6 +470,40 @@
       )
     }
 
+    /** 目标记住率三档滑块(85% 冲刺 / 90% 默认 / 95% 长期): 写入 settings.targetRetention, 驱动 FSRS 间隔系数 */
+    function retentionField() {
+      var opts = W.TARGET_RETENTION_OPTIONS
+      var cur = W.targetRetention()
+      var idx = Math.max(0, opts.indexOf(cur))
+      var readout = W.h('span', { class: 'badge badge-primary', style: { whiteSpace: 'nowrap' }, 'aria-live': 'polite' })
+      var slider = W.h('input', {
+        type: 'range', min: '0', max: String(opts.length - 1), step: '1',
+        'aria-label': '目标记住率',
+        style: { flex: '1', minWidth: '160px', height: '32px', accentColor: 'var(--primary)', cursor: 'pointer' },
+      })
+      function paint() {
+        var v = opts[Number(slider.value)] || opts[1]
+        readout.textContent = '目标记住率 ' + Math.round(v * 100) + '%'
+        slider.setAttribute('aria-valuetext', readout.textContent)
+      }
+      slider.value = String(idx)
+      slider.addEventListener('input', function () {
+        paint()
+        W.setSettings({ targetRetention: opts[Number(slider.value)] })
+      })
+      paint()
+      var scale = W.h(
+        'div',
+        { class: 'row', style: { justifyContent: 'space-between', fontSize: '12px', color: 'var(--muted-fg)' } },
+        W.h('span', {}, '85% 冲刺'), W.h('span', {}, '90% 默认'), W.h('span', {}, '95% 长期'),
+      )
+      return fieldBlock(
+        '复习节奏',
+        W.h('div', { class: 'col', style: { gap: '2px' } }, W.h('div', { class: 'row' }, slider, readout), scale),
+        '间隔重复按「目标记住率」排期: 冲刺阶段调低(复习更勤), 长期积累调高(间隔更长)',
+      )
+    }
+
     function setupScreen() {
       var subjectItems = [{ v: '', label: '全部' }]
       for (var i = 0; i < W.data.subjects.length; i++) subjectItems.push({ v: W.data.subjects[i].slug, label: W.data.subjects[i].name })
@@ -480,7 +521,7 @@
       startBtn.style.width = '100%'
 
       return [
-        pageHead('layers', '闪卡复习', '到期卡片优先, 随机卡片补齐; 自评驱动间隔重复, 记忆更牢固'),
+        pageHead('layers', '闪卡复习', '到期卡片优先, 随机卡片补齐; 自评驱动间隔重复(FSRS), 记忆更牢固'),
         summaryCard(),
         W.ui.card(
           W.h(
@@ -488,6 +529,7 @@
             { style: { display: 'flex', flexDirection: 'column', gap: '16px' } },
             fieldBlock('学科', segSubject),
             fieldBlock('每组数量', segCount),
+            retentionField(),
             W.h('label', { class: 'checkbox-row' }, quickCb, W.h('span', {}, '快闪模式(直接显示内容, 免翻面)')),
           ),
         ),
@@ -517,8 +559,18 @@
       chapters: new Set(), note: '',
       loading: false, genDone: 0, genTotal: 0,
       questions: null, meta: null, calibNote: null,
-      idx: 0, picked: null, written: '', judged: false, selfDone: false,
+      idx: 0, picked: null, written: '', judged: false, selfDone: false, shownAt: 0, // shownAt: 当前题展示时刻(错因归类用作答时长)
       log: [], wrongTopics: [],
+    }
+
+    // 外部跳入预填(错题本「同类题」/统计页「去重练」): {subject, topics, auto}
+    var prefill = W.quizPrefill
+    W.quizPrefill = null
+    var prefillReq = null
+    if (prefill && prefill.subject) {
+      var subjNames = W.data.subjects.map(function (s) { return s.name })
+      if (subjNames.indexOf(prefill.subject) >= 0) state.subject = prefill.subject
+      if (prefill.topics && prefill.topics.length) prefillReq = { topics: prefill.topics }
     }
 
     function updateGenText() {
@@ -599,6 +651,7 @@
         state.selfDone = false
         state.log = []
         state.wrongTopics = []
+        state.shownAt = Date.now()
         state.phase = 'run'
         render()
       }).catch(function (e) {
@@ -614,14 +667,20 @@
       var meta = state.meta
       state.judged = true
       var userAnswer = ''
+      // 大题允许留空(在草稿纸上完成后对照自评), 留空不算「未作答」(否则会被误判为审题错)
       if (meta.qType === '选择') userAnswer = state.picked != null ? LETTERS[state.picked] : ((state.written || '').trim() || '(未作答)')
-      else userAnswer = (state.written || '').trim() || '(未作答)'
+      else userAnswer = (state.written || '').trim() || (meta.qType === '大题' ? '(草稿纸上作答)' : '(未作答)')
       if (grade === 'wrong') {
-        W.addWrongQuestion({
+        // 选择题的作答是字母, 附带选项原文供错因归类(题干含运算符且选项含数字 → 计算错)
+        var optTexts = q.options && q.options.length === 4
+          ? { userAnswerText: state.picked != null ? q.options[state.picked] : '', answerText: q.options[LETTERS.indexOf(q.answer)] != null ? q.options[LETTERS.indexOf(q.answer)] : '' }
+          : null
+        W.addWrongQuestion(Object.assign({
           subject: meta.subject, topic: q.topic, qType: meta.qType, difficulty: meta.difficulty,
           stem: q.stem, options: q.options, figure: q.figure, answer: q.answer, analysis: q.analysis,
           userAnswer: userAnswer,
-        })
+          durationMs: state.shownAt ? Date.now() - state.shownAt : 0, // 从题目展示到提交的毫秒数(错因归类: <5s 判审题)
+        }, optTexts))
         state.wrongTopics.push(q.topic)
       }
       state.log.push({ q: q, grade: grade })
@@ -660,6 +719,7 @@
       state.written = ''
       state.judged = false
       state.selfDone = false
+      state.shownAt = Date.now()
       if (state.idx >= state.questions.length) state.phase = 'result'
       render()
     }
@@ -973,12 +1033,48 @@
     }
 
     render()
+    // 预填请求自动开始出题(同类题场景)
+    if (prefillReq) generate(prefillReq)
   }
 
   // ================= 3. 错题本 =================
 
+  /** 统计页「错因四象限」点击格子 → 预设错题本筛选({subject, errTag}) */
+  var wrongbookPrefill = null
+
+  /** 错因徽章配色(六类; 空则「综合」) */
+  function errBadge(tag) {
+    var t = W.errTagOf(tag ? { errTag: tag } : null)
+    var cls = { '概念': 'badge-primary', '计算': 'badge-warning', '审题': 'badge-info', '记忆': 'badge-soft', '实验操作': 'badge-success', '表达': 'badge-danger' }[t] || 'badge-soft'
+    return W.h('span', { class: 'badge ' + cls, title: '错因: ' + t }, '错因 · ' + t)
+  }
+
+  /** 按知识点标题找上下文(精确匹配优先, 其次互含; topic 为空返回 null) */
+  function findKpByTopic(subjectName, topic) {
+    topic = (topic || '').trim()
+    if (!topic) return null
+    var s = null
+    for (var i = 0; i < W.data.subjects.length; i++) if (W.data.subjects[i].name === subjectName) { s = W.data.subjects[i]; break }
+    if (!s) return null
+    var fuzzy = null
+    for (var ci = 0; ci < s.chapters.length; ci++) {
+      var kps = s.chapters[ci].kps || []
+      for (var ki = 0; ki < kps.length; ki++) {
+        var kp = kps[ki]
+        if (kp.title === topic) return { kp: kp, chapter: s.chapters[ci], subject: s }
+        if (!fuzzy && (kp.title.indexOf(topic) >= 0 || topic.indexOf(kp.title) >= 0)) fuzzy = { kp: kp, chapter: s.chapters[ci], subject: s }
+      }
+    }
+    return fuzzy
+  }
+
   W.views.wrongbook = function (rootEl, view, ctx) {
-    var state = { tab: 'pending', subject: '全部', expanded: {} }
+    var state = { tab: 'pending', subject: '全部', errTag: '全部', expanded: {} }
+    if (wrongbookPrefill) {
+      state.subject = wrongbookPrefill.subject || '全部'
+      state.errTag = wrongbookPrefill.errTag || '全部'
+      wrongbookPrefill = null
+    }
     var listWrap = null
 
     function allRecords() {
@@ -986,9 +1082,16 @@
     }
 
     function records() {
-      var list = state.tab === 'pending' ? W.selectPendingWrong() : W.selectResolvedWrong()
+      var list = state.tab === 'pending'
+        ? W.selectPendingWrong()
+        : state.tab === 'due'
+          ? W.selectDueWrongReview()
+          : W.selectResolvedWrong()
       if (state.subject !== '全部') {
         list = list.filter(function (q) { return q.subject === state.subject })
+      }
+      if (state.errTag !== '全部') {
+        list = list.filter(function (q) { return W.errTagOf(q) === state.errTag })
       }
       return list
     }
@@ -1022,6 +1125,226 @@
       }).then(function () { renderList() })
     }
 
+    /** AI 变式题: 走小知出同考点变式; AI 不可用/配额耗尽时降级为本地同考点要点自测(功能不塌) */
+    function askVariants(q) {
+      if (!W.ai.hasAI()) {
+        localVariants(q)
+        return
+      }
+      W.ai.ask('我刚做错了这道' + q.subject + '题, 请出 3 道同考点的变式题(数值/情境可变, 难度梯度变化), 每题附答案与简要解析:\n' + String(q.stem || '').slice(0, 400))
+    }
+
+    /** 本地变式降级: 同考点知识点要点挖空自测(零 AI 调用) */
+    function localVariants(q) {
+      var qs = W.localQuiz({ subject: q.subject, topics: q.topic ? [q.topic] : [], chapters: [], qType: '填空', difficulty: '中等' }, 3)
+      if (!qs.length) {
+        W.toast('当前无 AI 服务, 且该考点的本地题库也用完了; 可到「出题」页把范围放宽重练', 'error', 4500)
+        return
+      }
+      W.toast('当前为离线兜底模式: 已用本机题库生成 3 道「' + (q.topic || q.subject) + '」要点自测题', 'info', 4500)
+      W.quizPrefill = null
+      var box = W.h('div', { class: 'col', style: { gap: '10px' } })
+      qs.forEach(function (item, i) {
+        box.appendChild(
+          W.h('details', { class: 'card card-pad-sm' },
+            W.h('summary', { style: { cursor: 'pointer', fontWeight: '600' } }, (i + 1) + '. ' + item.stem.split('\n')[0].slice(0, 80)),
+            W.h('div', { class: 'small muted mt-1', style: { whiteSpace: 'pre-wrap' } }, '答案: ' + item.answer + '\n' + (item.analysis || '')),
+          ),
+        )
+      })
+      W.modal({ title: '同考点自测(离线兜底)', content: box, cancelText: '关闭' })
+    }
+
+    /** 同类题: 跳到出题页按考点定向出题 */
+    function similarQuiz(q) {
+      if (!q.topic) {
+        W.toast('这道题没有记录考点, 无法定向出同类题', 'error')
+        return
+      }
+      W.quizPrefill = { subject: q.subject, topics: [q.topic], auto: true }
+      W.go('quiz')
+    }
+
+    /**
+     * 查前置(C3): 懒加载 data/kp-deps.js, 按考点定位知识点; 若连错 ≥2 次且前置知识点有未学 → 弹「先补《XXX》」,
+     * 否则提示前置已掌握、问题在当前知识点本身。
+     */
+    function checkPrereq(q, btn) {
+      if (btn) btn.disabled = true
+      var subj = subjectMap()[q.subject]
+      function failed(e) {
+        if (btn) btn.disabled = false
+        console.error('查前置失败:', e)
+        W.toast('前置依赖数据加载失败: ' + ((e && e.message) || '请稍后重试'), 'error', 4500)
+      }
+      function ensureSubject() {
+        return subj && !W.subjectLoaded(subj.slug) ? W.loadSubject(subj.slug) : Promise.resolve()
+      }
+      ensureSubject()
+        .then(function () { return W.loadScript('data/kp-deps.js') })
+        .then(function () {
+          if (btn) btn.disabled = false
+          var found = findKpByTopic(q.subject, q.topic)
+          if (!found) {
+            W.toast('未在知识库中找到「' + (q.topic || q.subject) + '」对应的知识点, 无法定位前置', 'error', 4000)
+            return
+          }
+          var deps = (window.WGZX_KP_DEPS || {})[found.kp.uid] || []
+          var missing = deps.filter(function (uid) { return !(uid in W.store.learned) })
+          showPrereqModal(q, found, deps, missing)
+        })
+        .catch(failed)
+    }
+
+    function showPrereqModal(q, found, deps, missing) {
+      var kp = found.kp
+      var repeated = (q.wrongCount || 1) >= 2
+      var modalRef = null
+      var body = W.h('div', { class: 'col', style: { gap: '10px' } })
+      function goKp(uid) {
+        if (modalRef) modalRef.close()
+        W.go('kp', { uid: uid })
+      }
+      function kpTitle(uid) {
+        var c = W.data.getKP(uid)
+        return c ? c.kp.title : uid
+      }
+      body.appendChild(
+        W.h('p', { class: 'small', style: { color: 'var(--muted-fg)' } },
+          '本题考点《' + kp.title + '》· 已错 ' + (q.wrongCount || 1) + ' 次' +
+          (missing.length
+            ? (repeated ? ' · 连错 2 次以上, 大概率是前置知识有缺口' : ' · 尚未连错 2 次, 以下为前置知识自查')
+            : (repeated ? ' · 连错 2 次以上, 但前置知识均已掌握' : ''))),
+      )
+      if (!deps.length) {
+        body.appendChild(W.h('p', {}, '该知识点暂未登记前置依赖, 问题在当前知识点本身, 建议重学本节后重练本题。'))
+      } else if (missing.length) {
+        body.appendChild(W.h('p', { style: { fontWeight: '700', fontSize: '15px' } }, '先补《' + kpTitle(missing[0]) + '》'))
+        body.appendChild(W.h('p', { class: 'muted small' }, '以下 ' + missing.length + ' 个前置知识点尚未标记已学, 补齐后再回来攻克本题:'))
+        var list = W.h('div', { class: 'col', style: { gap: '6px' } })
+        for (var i = 0; i < missing.length; i++) {
+          ;(function (uid) {
+            var ctx2 = W.data.getKP(uid)
+            var learnedRow = W.h('div', { class: 'row', style: { gap: '8px', padding: '6px 8px', borderRadius: '8px', background: 'var(--success-soft)', color: 'var(--success)', fontSize: '13px' } },
+              W.icon('check-circle', 15), W.h('span', {}, kpTitle(uid) + ' · 已标记已学'))
+            var row = W.h(
+              'div',
+              { class: 'row', style: { gap: '8px', flexWrap: 'wrap', borderBottom: '1px dashed var(--border)', paddingBottom: '6px' } },
+              W.h('div', { class: 'flex-1', style: { minWidth: '0' } },
+                W.h('div', { style: { fontWeight: '600', fontSize: '13.5px' } }, kpTitle(uid)),
+                W.h('div', { class: 'muted small' }, ctx2 ? ctx2.chapter.grade + ' · ' + ctx2.chapter.name : '')),
+              W.ui.btn('去看知识点', { variant: 'outline', size: 'sm', icon: 'chevron-right', onClick: function () { goKp(uid) } }),
+              W.ui.btn('去标记已学', { variant: 'primary', size: 'sm', icon: 'check', onClick: function () { W.toggleLearned(uid); W.toast('已标记《' + kpTitle(uid) + '》为已学', 'success', 1600); row.replaceWith(learnedRow) } }),
+            )
+            list.appendChild(row)
+          })(missing[i])
+        }
+        body.appendChild(list)
+        body.appendChild(W.h('p', { class: 'muted small' }, '掌握后可在知识点页直接「标记已学」, 也可回到这里重练本题。'))
+      } else {
+        body.appendChild(W.h('p', { style: { fontWeight: '600' } }, '前置知识已掌握, 问题在当前知识点本身, 建议重学本节。'))
+        var mastered = W.h('div', { class: 'row-wrap', style: { gap: '6px' } })
+        for (var j = 0; j < deps.length; j++) mastered.appendChild(W.ui.badge(kpTitle(deps[j]), 'badge-success'))
+        body.appendChild(mastered)
+      }
+      body.appendChild(
+        W.h('div', { class: 'row-wrap', style: { marginTop: '4px' } },
+          W.ui.btn('重学本节《' + kp.title + '》', { variant: 'primary', icon: 'book-open', onClick: function () { goKp(kp.uid) } }),
+          W.ui.btn('重练本题', { variant: 'outline', icon: 'refresh', onClick: function () { if (modalRef) modalRef.close(); openRetest(q) } }),
+        ),
+      )
+      modalRef = W.modal({ title: '查前置 · ' + kp.title, content: body, wide: true, cancelText: '关闭', onClose: function () { render() } })
+    }
+
+    /** 错题重练(弹窗内作答, 结果驱动艾宾浩斯排程) */
+    function openRetest(q) {
+      var st = { picked: null, written: '', judged: false, passed: false, graduated: false }
+      var isChoice = q.qType === '选择' && q.options && q.options.length === 4
+      var isBig = q.qType === '大题'
+      var body = W.h('div')
+      var modalRef = null
+
+      function applyResult(passed, userAnswer) {
+        var r = W.retestWrong(q.id, passed, userAnswer)
+        st.judged = true
+        st.passed = passed
+        st.graduated = r === 'graduated'
+        paint()
+        if (st.graduated) W.toast('连续 5 轮巩固全部通过, 已自动归入已攻克', 'success')
+        else if (passed) W.toast('本轮巩固通过, 间隔拉长进入下一轮', 'success')
+      }
+
+      function paint() {
+        body.innerHTML = ''
+        body.appendChild(W.h('div', { style: { whiteSpace: 'pre-wrap', fontSize: '14px', lineHeight: '1.85' } }, q.stem))
+        if (isChoice && !st.judged) {
+          var opts = W.h('div', { class: 'quiz-options' })
+          for (var oi = 0; oi < q.options.length; oi++) {
+            ;(function (idx2, text) {
+              var b = W.h('button', {
+                class: 'quiz-option', type: 'button',
+                onclick: function () { st.picked = idx2; paint2() },
+              }, W.h('span', { class: 'opt-letter' }, LETTERS[idx2]), W.h('span', { class: 'flex-1' }, text))
+              b.__oi = idx2
+              opts.appendChild(b)
+            })(oi, q.options[oi])
+          }
+          function paint2() {
+            for (var p = 0; p < opts.children.length; p++) {
+              opts.children[p].classList.toggle('picked', opts.children[p].__oi === st.picked)
+            }
+          }
+          body.appendChild(opts)
+        }
+        if (q.qType === '填空' && !st.judged) {
+          var input = W.h('input', { class: 'input', placeholder: '在此写下你的答案', 'aria-label': '重练作答' })
+          input.value = st.written
+          input.addEventListener('input', function () { st.written = input.value })
+          input.addEventListener('keydown', function (e) { if (e.key === 'Enter') submit() })
+          body.appendChild(input)
+        }
+        if (isBig && !st.judged) {
+          body.appendChild(
+            W.h('div', { class: 'quiz-analysis', style: { marginTop: '10px' } },
+              W.h('div', { style: { fontWeight: '700' } }, '参考解答(先自己完成再对照):'),
+              W.h('div', { style: { whiteSpace: 'pre-wrap', fontSize: '13.5px' } }, q.answer)),
+          )
+        }
+        if (!st.judged) {
+          var foot = W.h('div', { class: 'row-wrap mt-2', style: { justifyContent: 'flex-end' } })
+          if (isBig) {
+            foot.appendChild(W.ui.btn('我又错了', { variant: 'danger-outline', icon: 'x', onClick: function () { applyResult(false, st.written) } }))
+            foot.appendChild(W.ui.btn('我对了', { variant: 'primary', icon: 'check-circle', onClick: function () { applyResult(true, st.written) } }))
+          } else {
+            foot.appendChild(W.ui.btn('提交', { variant: 'primary', icon: 'check', onClick: submit }))
+          }
+          body.appendChild(foot)
+        } else {
+          var panel = W.h('div', { class: 'quiz-analysis' },
+            W.h('span', { class: 'badge ' + (st.passed ? 'badge-success' : 'badge-danger'), style: { marginRight: '8px' } }, st.passed ? (st.graduated ? '毕业了! 已攻克' : '本轮通过') : '又错了, 重新计时'))
+          if (isChoice) panel.appendChild(W.h('div', { style: { fontWeight: '700' } }, '正确答案: ' + q.answer + (st.picked != null && LETTERS[st.picked] !== q.answer ? ' · 你选了 ' + LETTERS[st.picked] : '')))
+          else if (!isBig) panel.appendChild(W.h('div', { style: { fontWeight: '700' } }, '参考答案: ' + q.answer))
+          if (q.analysis) panel.appendChild(W.h('div', { class: 'muted', style: { fontSize: '13px', marginTop: '6px', whiteSpace: 'pre-wrap' } }, '解析: ' + q.analysis))
+          body.appendChild(panel)
+        }
+      }
+
+      function submit() {
+        if (st.judged) return
+        var grade = W.gradeQuestion(q.qType, { options: q.options, answer: q.answer }, st.picked, st.written)
+        if (grade === 'unanswered') { W.toast('请先作答再提交', 'error'); return }
+        applyResult(grade === 'correct', st.picked != null ? LETTERS[st.picked] : st.written)
+      }
+
+      modalRef = W.modal({
+        title: '错题重练 · ' + (q.topic || q.subject),
+        content: body,
+        cancelText: '关闭',
+        onClose: function () { render() },
+      })
+      paint()
+    }
+
     function recordCard(q) {
       var subj = subjectMap()[q.subject]
       var open = !!state.expanded[q.id]
@@ -1035,8 +1358,12 @@
           open ? '收起' : '展开', W.icon(open ? 'chevron-down' : 'chevron-right', 12))
       }
 
-      var aiBtn = W.ui.btn('AI 找错', { variant: 'outline', size: 'sm', icon: 'sparkles', onClick: function () { findError(q, aiBtn) } })
-      var resolveBtn = state.tab === 'pending'
+      var retestBtn = W.ui.btn('重练本题', { variant: 'primary', size: 'sm', icon: 'refresh', onClick: function () { openRetest(q) } })
+      var similarBtn = W.ui.btn('同类题', { variant: 'outline', size: 'sm', icon: 'layers', title: '按考点定向出同类题', onClick: function () { similarQuiz(q) } })
+      var variantBtn = W.ui.btn('AI 变式题', { variant: 'outline', size: 'sm', icon: 'sparkles', title: '让小知出同考点变式题', onClick: function () { askVariants(q) } })
+      var aiBtn = W.ui.btn('AI 找错', { variant: 'ghost', size: 'sm', icon: 'sparkles', onClick: function () { findError(q, aiBtn) } })
+      var prereqBtn = W.ui.btn('查前置', { variant: 'ghost', size: 'sm', icon: 'layers', title: '检查本题考点的前置知识点是否已掌握', onClick: function () { checkPrereq(q, prereqBtn) } })
+      var resolveBtn = state.tab !== 'resolved'
         ? W.ui.btn('标记攻克', { variant: 'secondary', size: 'sm', icon: 'check-circle', onClick: function () { W.setWrongResolved(q.id, true); W.toast('已标记攻克, 继续保持', 'success'); render() } })
         : W.ui.btn('恢复练习', { variant: 'secondary', size: 'sm', icon: 'refresh', onClick: function () { W.setWrongResolved(q.id, false); W.toast('已恢复到待攻克', 'success'); render() } })
       var delBtn = W.ui.btn('删除', {
@@ -1049,21 +1376,24 @@
         },
       })
 
+      var stageN = (typeof q.reviewStage === 'number' ? q.reviewStage : 0) + 1
       return W.ui.card(
         W.h(
           'div',
           { class: 'row-wrap' },
           subj ? W.ui.subjectChip(subj) : W.ui.badge(q.subject, 'badge-soft'),
+          errBadge(q.errTag),
           q.topic ? W.ui.badge(q.topic, 'badge-primary') : null,
           W.ui.badge(qTypeLabel(q.qType), 'badge-soft'),
           quizDiffBadge(q.difficulty),
           W.h('span', { class: 'badge badge-warning' }, '错 ' + (q.wrongCount || 1) + ' 次'),
+          W.h('span', { class: 'badge ' + (stageN > W.WRONG_STAGE_DAYS.length ? 'badge-success' : 'badge-info') }, '巩固第 ' + Math.min(stageN, W.WRONG_STAGE_DAYS.length) + '/' + W.WRONG_STAGE_DAYS.length + ' 轮'),
           W.h('span', { class: 'muted small', style: { marginLeft: 'auto' } }, W.fmtDate(q.lastWrongAt)),
         ),
         W.h('div', { class: 'mt-1', style: stemStyle }, q.stem),
         toggle,
         W.h('div', { class: 'muted small mt-1' }, '你的作答: ' + (q.userAnswer || '(未作答)') + ' · 正确答案: ' + q.answer),
-        W.h('div', { class: 'row-wrap mt-2' }, aiBtn, resolveBtn, delBtn),
+        W.h('div', { class: 'row-wrap mt-2', style: { rowGap: '6px' } }, retestBtn, similarBtn, variantBtn, aiBtn, prereqBtn, resolveBtn, delBtn),
       )
     }
 
@@ -1072,12 +1402,22 @@
       listWrap.innerHTML = ''
       var list = records()
       if (!list.length) {
+        var filtering = state.subject !== '全部' || state.errTag !== '全部'
+        var emptyHint = filtering
+          ? '当前筛选(' + [state.subject !== '全部' ? state.subject : null, state.errTag !== '全部' ? '错因 ' + state.errTag : null].filter(Boolean).join(' · ') + ')下没有错题, 试试切换学科、错因或上方标签'
+          : state.tab === 'pending'
+            ? '去出题页做几道题, 答错的题会自动收进错题本'
+            : state.tab === 'due'
+              ? '到期的错题重练后会出现在这里(1/2/4/7/15 天五轮巩固)'
+              : '把待攻克的错题标记攻克后, 会自动归档到这里'
         listWrap.appendChild(
           W.ui.emptyState(
             'book-x',
-            state.tab === 'pending' ? '没有待攻克的错题' : '还没有已攻克的错题',
-            state.tab === 'pending' ? '去出题页做几道题, 答错的题会自动收进错题本' : '把待攻克的错题标记攻克后, 会自动归档到这里',
-            state.tab === 'pending' ? W.ui.btn('去出题', { variant: 'primary', onClick: function () { W.go('quiz') } }) : null,
+            filtering ? '没有符合条件的错题' : state.tab === 'pending' ? '没有待攻克的错题' : state.tab === 'due' ? '今天没有到期的错题' : '还没有已攻克的错题',
+            emptyHint,
+            filtering
+              ? W.ui.btn('清除筛选', { variant: 'primary', onClick: function () { state.subject = '全部'; state.errTag = '全部'; render() } })
+              : state.tab === 'pending' ? W.ui.btn('去出题', { variant: 'primary', onClick: function () { W.go('quiz') } }) : null,
           ),
         )
         return
@@ -1109,10 +1449,16 @@
       rootEl.innerHTML = ''
       var all = allRecords()
       var pendingN = 0
-      for (var i = 0; i < all.length; i++) if (!all[i].resolved) pendingN++
+      var dueN = 0
+      for (var i = 0; i < all.length; i++) {
+        if (!all[i].resolved) {
+          pendingN++
+          if (W.wrongReviewDueAt(all[i]) <= Date.now()) dueN++
+        }
+      }
       var resolvedN = all.length - pendingN
 
-      rootEl.appendChild(pageHead('book-x', '错题本', '做错的题会自动收进来; 同一道题重复做错会累计次数'))
+      rootEl.appendChild(pageHead('book-x', '错题本', '自动收录错题 · 错因六类自动归类 · 艾宾浩斯五轮巩固(1/2/4/7/15 天) · 重练/同类题/查前置'))
 
       var sel = W.h('select', { class: 'select', style: { maxWidth: '150px' }, 'aria-label': '按学科筛选' })
       var names = ['全部'].concat(subjectOptions())
@@ -1120,24 +1466,49 @@
       sel.value = state.subject
       sel.addEventListener('change', function () { state.subject = sel.value; renderList() })
 
+      // 错因筛选 chips(全部 + 六类, 带数量)
+      var errCounts = {}
+      var allForErr = allRecords()
+      for (var ei = 0; ei < allForErr.length; ei++) {
+        var et = W.errTagOf(allForErr[ei])
+        errCounts[et] = (errCounts[et] || 0) + 1
+      }
+      var errItems = [{ v: '全部', label: '全部' }]
+      for (var ti = 0; ti < W.WRONG_ERR_TAGS.length; ti++) {
+        var tag = W.WRONG_ERR_TAGS[ti]
+        errItems.push({ v: tag, label: tag + (errCounts[tag] ? ' ' + errCounts[tag] : '') })
+      }
+      var errSeg = segGroup(errItems, state.errTag, function (v) { state.errTag = v; renderList() })
+      errSeg.setAttribute('aria-label', '按错因筛选')
+
       var tabSeg = segGroup(
         [
           { v: 'pending', label: '待攻克 ' + pendingN },
+          { v: 'due', label: '到期重练 ' + dueN },
           { v: 'resolved', label: '已攻克 ' + resolvedN },
         ],
         state.tab,
         function (v) { state.tab = v; renderList() },
       )
 
+      var wrongPaperBtn = W.ui.btn('生成错题卷', {
+        variant: 'outline', size: 'sm', icon: 'printer', title: '把待攻克错题按题型组卷打印',
+        disabled: !pendingN || null,
+        onClick: function () { W.paperPrefill = 'wrong'; W.go('paper') },
+      })
+
       rootEl.appendChild(
         W.ui.card(
           W.h(
             'div',
             { class: 'row-wrap', style: { justifyContent: 'space-between' } },
-            W.h('span', { class: 'small', style: { fontWeight: '600' } }, '共 ' + all.length + ' 道错题 · 待攻克 ' + pendingN),
-            resolvedN ? W.ui.btn('清空已攻克', { variant: 'danger-outline', size: 'sm', icon: 'trash', onClick: clearResolved }) : null,
+            W.h('span', { class: 'small', style: { fontWeight: '600' } }, '共 ' + all.length + ' 道错题 · 待攻克 ' + pendingN + (dueN ? ' · 今日到期 ' + dueN : '')),
+            W.h('div', { class: 'row-wrap', style: { rowGap: '6px' } }, wrongPaperBtn,
+              resolvedN ? W.ui.btn('清空已攻克', { variant: 'danger-outline', size: 'sm', icon: 'trash', onClick: clearResolved }) : null),
           ),
           W.h('div', { class: 'row-wrap mt-2' }, tabSeg, sel),
+          W.h('div', { class: 'mt-2 small muted', style: { marginBottom: '4px' } }, '按错因筛选:'),
+          errSeg,
         ),
       )
 
@@ -1212,17 +1583,23 @@
       )
     }
 
+    /** 章节已学/总数(骨架模式按 uid 规则推导: 学科明细未加载时统计页也不崩, 明细到达后自动精确) */
+    function chapterProgress(ch) {
+      var uids = W.data.kpUidsOf(ch)
+      var learned = 0
+      for (var i = 0; i < uids.length; i++) if (uids[i] in W.store.learned) learned++
+      return { total: uids.length, learned: learned }
+    }
+
     function masteryCard() {
       var rows = W.h('div', { class: 'mt-1' })
       for (var i = 0; i < W.data.subjects.length; i++) {
         var s = W.data.subjects[i]
         var total = 0, learned = 0
         for (var ci = 0; ci < s.chapters.length; ci++) {
-          var kps = s.chapters[ci].kps
-          for (var ki = 0; ki < kps.length; ki++) {
-            total++
-            if (kps[ki].uid in W.store.learned) learned++
-          }
+          var p = chapterProgress(s.chapters[ci])
+          total += p.total
+          learned += p.learned
         }
         var pct = total ? (learned / total) * 100 : 0
         rows.appendChild(
@@ -1240,6 +1617,281 @@
         )
       }
       return W.ui.card(W.h('h3', { style: { fontSize: '15px', margin: '0' } }, '各科掌握度'), rows)
+    }
+
+    // 学科 × 年级 掌握度热力图(颜色随进度加深, 点击格子进入学科)
+    function masteryHeatCard() {
+      var grades = W.data.gradeOrder
+      var SHORT = { '七年级上册': '七上', '七年级下册': '七下', '八年级上册': '八上', '八年级下册': '八下', '九年级上册': '九上', '九年级下册': '九下', '中考专题': '专题' }
+      var table = W.h('table', { class: 'mastery-heat-table' })
+      var headRow = W.h('tr', {}, W.h('th', { style: { fontSize: '11px' } }, '学科/年级'))
+      for (var gi = 0; gi < grades.length; gi++) headRow.appendChild(W.h('th', {}, SHORT[grades[gi]] || grades[gi]))
+      table.appendChild(headRow)
+      for (var si = 0; si < W.data.subjects.length; si++) {
+        ;(function (s) {
+          var tr = W.h('tr', {}, W.h('th', {}, s.name))
+          for (var gj = 0; gj < grades.length; gj++) {
+            ;(function (grade, short) {
+              var total = 0, learned = 0
+              for (var ci = 0; ci < s.chapters.length; ci++) {
+                var ch = s.chapters[ci]
+                if (ch.grade !== grade) continue
+                var cp = chapterProgress(ch)
+                total += cp.total
+                learned += cp.learned
+              }
+              var td = W.h('td')
+              if (total > 0) {
+                var pct = Math.round((learned / total) * 100)
+                td.appendChild(
+                  W.h('div', {
+                    class: 'mastery-heat-cell' + (pct === 0 ? ' l0' : ''),
+                    style: pct > 0 ? { background: s.color, opacity: 0.25 + 0.75 * pct / 100 } : null,
+                    title: s.name + ' · ' + short + ' : 已学 ' + learned + ' / ' + total + ' (' + pct + '%), 点击进入学科',
+                    onclick: function () { W.go('subject', { slug: s.slug }) },
+                  }, pct === 0 ? '·' : String(pct)),
+                )
+              }
+              tr.appendChild(td)
+            })(grades[gj], SHORT[grades[gj]] || grades[gj])
+          }
+          table.appendChild(tr)
+        })(W.data.subjects[si])
+      }
+      return W.ui.card(
+        W.h('div', { class: 'row', style: { justifyContent: 'space-between' } },
+          W.h('h3', { style: { fontSize: '15px', margin: '0' } }, '学科 × 年级掌握度热力图'),
+          W.h('span', { class: 'muted small' }, '颜色越深掌握越多 · 点击格子直达学科')),
+        W.h('div', { class: 'mastery-heat mt-2' }, table),
+      )
+    }
+
+    // 错因四象限: 6 类错因 × 9 学科热力矩阵(颜色深浅按数量) + 规则化结论洞察(零 AI)
+    function errMatrixCard() {
+      var tags = W.WRONG_ERR_TAGS
+      var subjects = W.data.subjects
+      var all = Object.keys(W.store.wrongQuestions).map(function (id) { return W.store.wrongQuestions[id] })
+
+      var card = W.ui.card(
+        W.h('div', { class: 'row', style: { justifyContent: 'space-between' } },
+          W.h('h3', { style: { fontSize: '15px', margin: '0' } }, '错因四象限'),
+          W.h('span', { class: 'muted small' }, all.length ? '共 ' + all.length + ' 道错题 · 颜色越深错得越多 · 点击格子筛选错题本' : '错因 × 学科')),
+      )
+      if (!all.length) {
+        card.appendChild(
+          W.ui.emptyState('target', '还没有错题, 无法归因', '去出题页做几道题: 错题会按「概念 / 计算 / 审题 / 记忆 / 实验操作 / 表达」六类自动归类, 这里会给出针对性的改进建议',
+            W.ui.btn('去出题', { variant: 'primary', icon: 'sparkles', onClick: function () { W.go('quiz') } })))
+        return card
+      }
+
+      // 计数: matrix[tag][subjectName] / tagTotal[tag] / agg[tag]['subject|topic']
+      var matrix = {}, tagTotal = {}, agg = {}
+      var max = 0
+      for (var i = 0; i < all.length; i++) {
+        var q = all[i]
+        var t = W.errTagOf(q)
+        matrix[t] = matrix[t] || {}
+        matrix[t][q.subject] = (matrix[t][q.subject] || 0) + 1
+        tagTotal[t] = (tagTotal[t] || 0) + 1
+        if (max < matrix[t][q.subject]) max = matrix[t][q.subject]
+        if (q.topic) {
+          agg[t] = agg[t] || {}
+          var key = q.subject + '|' + q.topic
+          agg[t][key] = (agg[t][key] || 0) + 1
+        }
+      }
+
+      var table = W.h('table', { class: 'mastery-heat-table', 'aria-label': '错因与学科交叉统计' })
+      var headRow = W.h('tr', {}, W.h('th', { style: { fontSize: '11px' } }, '错因/学科'))
+      for (var si = 0; si < subjects.length; si++) headRow.appendChild(W.h('th', {}, subjects[si].name.replace('道德与法治', '道法')))
+      headRow.appendChild(W.h('th', {}, '合计'))
+      table.appendChild(headRow)
+      for (var ti = 0; ti < tags.length; ti++) {
+        ;(function (tag) {
+          var tr = W.h('tr', {}, W.h('th', { scope: 'row' }, tag))
+          for (var sj = 0; sj < subjects.length; sj++) {
+            ;(function (s) {
+              var n = (matrix[tag] && matrix[tag][s.name]) || 0
+              var td = W.h('td')
+              td.appendChild(
+                W.h('div', {
+                  class: 'mastery-heat-cell' + (n ? '' : ' l0'),
+                  style: n ? { background: s.color, opacity: String(0.3 + 0.7 * (n / max)) } : null,
+                  role: n ? 'button' : null,
+                  tabindex: n ? '0' : null,
+                  title: tag + '错 · ' + s.name + ': ' + n + ' 道' + (n ? ', 点击筛选错题本' : ''),
+                  onclick: n ? function () { wrongbookPrefill = { subject: s.name, errTag: tag }; W.go('wrongbook') } : null,
+                  onkeydown: n ? function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); wrongbookPrefill = { subject: s.name, errTag: tag }; W.go('wrongbook') } } : null,
+                }, n ? String(n) : '·'),
+              )
+              tr.appendChild(td)
+            })(subjects[sj])
+          }
+          tr.appendChild(W.h('td', { class: 'small', style: { fontWeight: '700', textAlign: 'center', whiteSpace: 'nowrap' } }, String(tagTotal[tag] || 0)))
+          table.appendChild(tr)
+        })(tags[ti])
+      }
+      card.appendChild(W.h('div', { class: 'mastery-heat mt-2' }, table))
+
+      // 结论性洞察(纯规则模板)
+      var insights = errInsights(all, agg)
+      var box = W.h('div', { class: 'mt-2', style: { display: 'flex', flexDirection: 'column', gap: '8px' } })
+      box.appendChild(W.h('div', { class: 'small', style: { fontWeight: '700' } }, '结论性洞察'))
+      for (var ii = 0; ii < insights.length; ii++) {
+        ;(function (ins) {
+          box.appendChild(
+            W.h('div', { class: 'row', style: { alignItems: 'flex-start', gap: '10px', padding: '8px 10px', borderRadius: '10px', background: ins.primary ? 'var(--primary-soft)' : 'var(--muted)', fontSize: '13px', lineHeight: '1.6' } },
+              W.h('span', { style: { color: ins.primary ? 'var(--primary)' : 'var(--muted-fg)', marginTop: '2px' } }, W.icon(ins.primary ? 'lightbulb' : 'info', 15)),
+              W.h('div', { class: 'flex-1', style: { minWidth: '0' } }, ins.text),
+              ins.action ? W.ui.btn(ins.action.label, { variant: 'outline', size: 'sm', icon: ins.action.icon, onClick: ins.action.onClick }) : null,
+            ),
+          )
+        })(insights[ii])
+      }
+      card.appendChild(box)
+      return card
+    }
+
+    /** 该错因下聚合最高的 subject|topic(含章节名, 学科已加载时可取到) */
+    function topTopicOf(agg, tag) {
+      var m = agg && agg[tag]
+      if (!m) return null
+      var best = null
+      for (var k in m) if (!best || m[k] > m[best]) best = k
+      if (!best) return null
+      var parts = best.split('|')
+      var found = findKpByTopic(parts[0], parts[1])
+      return { subject: parts[0], topic: parts[1], n: m[best], chapter: found ? found.chapter.name : '' }
+    }
+
+    var ERR_HINTS = {
+      '审题': '每题读两遍题干再作答, 未作答也算审题错',
+      '计算': '先列公式再代数, 算完回代检验',
+      '记忆': '用背诵打卡 + 闪卡间隔复习巩固',
+      '实验操作': '到虚拟实验室按步骤重做实验, 逐步纠正丢分操作',
+      '表达': '用模拟面试练习口述表达, 按「结论 + 依据 + 联系实际」作答',
+    }
+
+    /** 规则化洞察: 最高占比错因 ≥35% 给针对性结论; 否则给分散型总结; 其余 ≥20% 的错因附简短建议 */
+    function errInsights(list, agg) {
+      var total = list.length
+      var counts = {}
+      for (var i = 0; i < list.length; i++) { var t = W.errTagOf(list[i]); counts[t] = (counts[t] || 0) + 1 }
+      var ranked = Object.keys(counts)
+        .map(function (t) { return { tag: t, n: counts[t], pct: Math.round((counts[t] / total) * 100) } })
+        .sort(function (a, b) { return b.n - a.n })
+      var out = [{ text: '错因占比: ' + ranked.map(function (r) { return r.tag + ' ' + r.pct + '%' }).join(' · ') + '(共 ' + total + ' 道)', primary: false }]
+
+      function actionFor(tag, focus) {
+        if (tag === '概念' && focus) {
+          return { label: '去重练', icon: 'refresh', onClick: function () { W.quizPrefill = { subject: focus.subject, topics: [focus.topic], auto: true }; W.go('quiz') } }
+        }
+        if (tag === '计算' && focus) {
+          return { label: '去重练', icon: 'refresh', onClick: function () { W.quizPrefill = { subject: focus.subject, topics: [focus.topic], auto: true }; W.go('quiz') } }
+        }
+        if (tag === '记忆') return { label: '去背诵', icon: 'book-open-check', onClick: function () { W.go('recite') } }
+        if (tag === '实验操作') return { label: '去实验室', icon: 'flask', onClick: function () { W.go('lab') } }
+        if (tag === '表达') return { label: '去模拟面试', icon: 'message', onClick: function () { W.go('mock') } }
+        if (tag === '审题') return { label: '去错题本重练', icon: 'book-x', onClick: function () { wrongbookPrefill = { subject: '全部', errTag: '审题' }; W.go('wrongbook') } }
+        return null
+      }
+
+      var top = ranked[0]
+      if (top && top.pct >= 35) {
+        var focus = topTopicOf(agg, top.tag)
+        var text
+        if (top.tag === '概念') {
+          text = '概念错占 ' + top.pct + '% → 建议: 概念错集中在' + (focus ? focus.subject + (focus.chapter ? '《' + focus.chapter + '》' : '') : '多个章节') +
+            ', 先重刷《' + (focus ? focus.topic : '对应知识点') + '》' + (focus ? '(' + focus.n + ' 道错题)' : '')
+        } else {
+          text = top.tag + '错占 ' + top.pct + '% → 建议: ' + ERR_HINTS[top.tag] +
+            (focus && (top.tag === '计算' || top.tag === '审题') ? '; 最集中在 ' + focus.subject + '《' + focus.topic + '》(' + focus.n + ' 道)' : '')
+        }
+        out.push({ text: text, primary: true, action: actionFor(top.tag, focus) })
+      } else if (top) {
+        out.push({ text: '错因分布较分散(最高为 ' + top.tag + ' ' + top.pct + '%) → 建议: 逐类对照 —— 概念错重学知识点, 计算错先列公式再代数, 审题错读两遍题干, 记忆错用背诵打卡与闪卡巩固', primary: true })
+      }
+      for (var r = 1; r < ranked.length; r++) {
+        if (ranked[r].pct < 20) break
+        out.push({ text: ranked[r].tag + '错占 ' + ranked[r].pct + '% → ' + (ERR_HINTS[ranked[r].tag] || '重学对应知识点后重练同类题'), primary: false, action: actionFor(ranked[r].tag, topTopicOf(agg, ranked[r].tag)) })
+      }
+      return out
+    }
+
+    // 薄弱板块自动归因: 错题最多考点 Top5 + 进度最低章节 Top5
+    function weakCard() {
+      var wrongAgg = {}
+      var allWrong = W.selectPendingWrong()
+      for (var i = 0; i < allWrong.length; i++) {
+        var w = allWrong[i]
+        if (!w.topic) continue
+        var key = w.subject + '|' + w.topic
+        wrongAgg[key] = wrongAgg[key] || { subject: w.subject, topic: w.topic, n: 0 }
+        wrongAgg[key].n++
+      }
+      var wrongTop = Object.keys(wrongAgg)
+        .map(function (k) { return wrongAgg[k] })
+        .sort(function (a, b) { return b.n - a.n })
+        .slice(0, 5)
+
+      var chList = []
+      for (var s2 = 0; s2 < W.data.subjects.length; s2++) {
+        var subj = W.data.subjects[s2]
+        for (var c2 = 0; c2 < subj.chapters.length; c2++) {
+          var ch = subj.chapters[c2]
+          var cp = chapterProgress(ch)
+          if (cp.total < 6) continue
+          chList.push({ subject: subj, chapter: ch, learned: cp.learned, total: cp.total, ratio: cp.learned / cp.total })
+        }
+      }
+      var chTop = chList.sort(function (a, b) { return a.ratio - b.ratio }).slice(0, 5)
+
+      function weakRow(rank, main, sub, action) {
+        return W.h('div', { class: 'weak-row' },
+          W.h('span', { class: 'weak-rank' }, String(rank)),
+          W.h('div', { class: 'flex-1', style: { minWidth: '0' } },
+            // 标题最多两行(窄屏章节名较长, 单行省略会把年级信息截掉)
+            W.h('div', { style: { fontWeight: '600', fontSize: '13px', display: '-webkit-box', WebkitLineClamp: '2', WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere' } }, main),
+            W.h('div', { class: 'muted small' }, sub)),
+          action)
+      }
+
+      var body = W.h('div')
+      if (!wrongTop.length && !chTop.length) {
+        body.appendChild(W.ui.emptyState('target', '还没有足够的数据归因', '做几道题(错题会记录考点)或把学过的知识点标记「已学」, 这里就会自动列出最该补的板块'))
+      } else {
+        if (wrongTop.length) {
+          body.appendChild(W.h('div', { class: 'small', style: { fontWeight: '700', margin: '6px 0 2px' } }, '错题最多的考点(去重练)'))
+          for (var t1 = 0; t1 < wrongTop.length; t1++) {
+            ;(function (w, rank) {
+              body.appendChild(weakRow(rank, w.subject + ' · ' + w.topic, '待攻克错题 ' + w.n + ' 道',
+                W.ui.btn('去重练', {
+                  variant: 'outline', size: 'sm', icon: 'refresh',
+                  onClick: function () { W.quizPrefill = { subject: w.subject, topics: [w.topic], auto: true }; W.go('quiz') },
+                })))
+            })(wrongTop[t1], t1 + 1)
+          }
+        }
+        if (chTop.length) {
+          body.appendChild(W.h('div', { class: 'small', style: { fontWeight: '700', margin: '14px 0 2px' } }, '进度最低的章节(欠账最多)'))
+          for (var t2 = 0; t2 < chTop.length; t2++) {
+            ;(function (c, rank) {
+              body.appendChild(weakRow(rank, c.subject.name + ' · ' + c.chapter.name,
+                '已学 ' + c.learned + ' / ' + c.total + ' (' + Math.round(c.ratio * 100) + '%)',
+                W.ui.btn('去学习', {
+                  variant: 'outline', size: 'sm', icon: 'chevron-right',
+                  onClick: function () { W.go('chapter', { uid: c.chapter.uid }) },
+                })))
+            })(chTop[t2], t2 + 1)
+          }
+        }
+      }
+      return W.ui.card(
+        W.h('div', { class: 'row', style: { justifyContent: 'space-between' } },
+          W.h('h3', { style: { fontSize: '15px', margin: '0' } }, '薄弱板块归因'),
+          W.ui.badge('自动诊断', 'badge-danger')),
+        body,
+      )
     }
 
     function editGoals() {
@@ -1301,7 +1953,7 @@
       var input = W.h('input', { class: 'input', type: 'date', value: W.store.settings.examDate || W.defaultExamDate(), 'aria-label': '考试日期' })
       W.modal({
         title: '设置考试日期',
-        content: W.h('label', { class: 'field' }, W.h('span', { class: 'field-label' }, '日期(默认为最近一次中考参考日)'), input),
+        content: W.h('label', { class: 'field' }, W.h('span', { class: 'field-label' }, '日期(默认按深圳中考 6 月 26 日; 其他城市可改为当地中考首日)'), input),
         okText: '保存',
         onOk: function () {
           if (!input.value) {
@@ -1328,7 +1980,7 @@
           W.h(
             'div',
             {},
-            W.h('div', { class: 'small', style: { fontWeight: '600' } }, W.store.settings.examLabel || '中考倒计时'),
+            W.h('div', { class: 'small', style: { fontWeight: '600' } }, W.store.settings.examLabel || '深圳中考倒计时'),
             W.h('div', { class: 'muted small' }, examDate + (days != null && days >= 0 ? ' · 还有 ' + days + ' 天' : '')),
           ),
         ),
@@ -1337,6 +1989,8 @@
 
     function build() {
       rootEl.innerHTML = ''
+      // 索引模式: 学科明细后台加载(骨架期先用 uid 推导统计, 明细到达后自动重绘)
+      W.data.startBackgroundLoad()
       var learnedN = Object.keys(W.store.learned).length
       var favN = Object.keys(W.store.favorites).length
       var weekMin = 0
@@ -1360,6 +2014,9 @@
       )
       rootEl.appendChild(W.h('div', { class: 'mt-3' }, heatCard()))
       rootEl.appendChild(W.h('div', { class: 'mt-3' }, masteryCard()))
+      rootEl.appendChild(W.h('div', { class: 'mt-3' }, masteryHeatCard()))
+      rootEl.appendChild(W.h('div', { class: 'mt-3' }, errMatrixCard()))
+      rootEl.appendChild(W.h('div', { class: 'mt-3' }, weakCard()))
       rootEl.appendChild(
         W.h('div', { class: 'mt-3', style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '12px' } }, goalsCard(), examCard()),
       )
@@ -1439,6 +2096,39 @@
         for (var i = 0; i < subj.chapters.length; i++) if (state.chapters.has(subj.chapters[i].uid)) names.push(subj.chapters[i].name)
       }
       return names
+    }
+
+    /** 错题组卷: 把待攻克错题按题型组卷(到期优先, 上限 MAX_QUESTIONS), 直接进入试卷屏 */
+    function buildFromWrong() {
+      var due = W.selectDueWrongReview()
+      var rest = W.selectPendingWrong().filter(function (q) { return due.indexOf(q) < 0 })
+      var list = due.concat(rest).slice(0, MAX_QUESTIONS)
+      if (!list.length) {
+        W.toast('错题本里还没有待攻克的错题, 先去出题页练几道', 'error')
+        return false
+      }
+      var groups = { '选择': [], '填空': [], '大题': [] }
+      for (var i = 0; i < list.length; i++) {
+        var q = list[i]
+        var t = q.qType === '选择' ? '选择' : q.qType === '填空' ? '填空' : '大题'
+        groups[t].push({ topic: q.topic, stem: q.stem, options: q.options, figure: q.figure, answer: q.answer, analysis: q.analysis })
+      }
+      var sections = []
+      var order = ['选择', '填空', '大题']
+      for (var j = 0; j < order.length; j++) {
+        if (groups[order[j]].length) sections.push({ qType: order[j], bigType: '', questions: groups[order[j]] })
+      }
+      state.ansOpen = false
+      state.paper = {
+        subject: '错题重练',
+        sections: sections,
+        chapterLabel: '待攻克错题 ' + list.length + ' 道(今日到期 ' + due.length + ' 道优先)',
+        date: W.todayStr(),
+      }
+      state.phase = 'paper'
+      render()
+      W.toast('已用 ' + list.length + ' 道错题组卷, 打印后离线重练', 'success')
+      return true
     }
 
     function generate() {
@@ -1675,12 +2365,20 @@
       var goBtn = W.ui.btn('生成试卷', { variant: 'primary', size: 'lg', icon: 'printer', onClick: generate })
       goBtn.style.width = '100%'
 
+      var wrongN = W.selectPendingWrong().length
+      var wrongPaperBtn = W.ui.btn('用错题本组卷(待攻克 ' + wrongN + ' 道, 到期优先)', {
+        variant: 'outline', icon: 'book-x', disabled: !wrongN || null,
+        title: '把待攻克错题按题型排成可打印的试卷',
+        onClick: function () { buildFromWrong() },
+      })
+      wrongPaperBtn.style.width = '100%'
+
       syncAll()
       return [
         pageHead('printer', '组卷打印', '自定义题型组合与题量(全卷最多 ' + MAX_QUESTIONS + ' 题), 一键打印; 打印时自动隐藏按钮与答案区'),
         W.ui.card(W.h('div', { style: { display: 'flex', flexDirection: 'column', gap: '4px' } }, kids)),
         W.h('div', { class: 'mt-3' }, totalEl),
-        W.h('div', { class: 'mt-2' }, goBtn),
+        W.h('div', { class: 'mt-2', style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, goBtn, wrongPaperBtn),
       ]
     }
 
@@ -1790,6 +2488,11 @@
     }
 
     render()
+    // 外部跳入预填(错题本「生成错题卷」)
+    if (W.paperPrefill === 'wrong') {
+      W.paperPrefill = null
+      buildFromWrong()
+    }
   }
 
   // ================= 6. 背诵打卡 =================
@@ -1822,7 +2525,7 @@
     }
 
     function catBadge(cat) {
-      var map = { '古诗词': 'badge-primary', '文言文': 'badge-warning', '道法观点': 'badge-success' }
+      var map = { '古诗词': 'badge-primary', '文言文': 'badge-warning', '历史脉络': 'badge-info', '生物要点': 'badge-success' }
       return W.h('span', { class: 'badge ' + (map[cat] || 'badge-soft') }, cat)
     }
 
@@ -1938,6 +2641,23 @@
       })
     }
 
+    /** 学科/类别选项从数据动态派生(2026 起语文+历史+生物, 道法已移出) */
+    function subjectOptions() {
+      var seen = [], out = []
+      for (var i = 0; i < items.length; i++) {
+        if (seen.indexOf(items[i].subject) < 0) { seen.push(items[i].subject); out.push(items[i].subject) }
+      }
+      return out
+    }
+
+    function categoryOptions() {
+      var seen = [], out = []
+      for (var i = 0; i < items.length; i++) {
+        if (seen.indexOf(items[i].category) < 0) { seen.push(items[i].category); out.push(items[i].category) }
+      }
+      return out
+    }
+
     function renderList() {
       if (!listWrap) return
       listWrap.innerHTML = ''
@@ -1981,7 +2701,7 @@
 
     function render() {
       rootEl.innerHTML = ''
-      rootEl.appendChild(pageHead('book-open-check', '背诵打卡', '必背古诗词、文言文与道法观点; 点击标题可查看全文、朗读与挖空自测'))
+      rootEl.appendChild(pageHead('book-open-check', '背诵打卡', '古诗文 + 历史脉络 + 生物要点; 点击标题可查看全文、朗读与挖空自测(道法 2026 起开卷考, 速查见「专项」页)'))
       rootEl.appendChild(headerStats())
 
       var gradeOptions = []
@@ -2003,9 +2723,9 @@
           W.h(
             'div',
             { style: { display: 'flex', flexDirection: 'column', gap: '10px' } },
-            fieldBlock('学科', segOf('subject', ['语文', '道德与法治'])),
+            fieldBlock('学科', segOf('subject', subjectOptions())),
             fieldBlock('年级', segOf('grade', gradeOptions)),
-            fieldBlock('类别', segOf('category', ['古诗词', '文言文', '道法观点'])),
+            fieldBlock('类别', segOf('category', categoryOptions())),
           ),
         ),
       )

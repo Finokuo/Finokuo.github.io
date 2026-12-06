@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <!-- v0.9.9 CSP：GitHub Pages 不解析 _headers 的替代方案（meta 形态；frame-ancestors/HSTS 等指令 meta 不支持，详见 README 安全章节） -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://mxvlyuteecnyencjebyt.supabase.co wss://mxvlyuteecnyencjebyt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>命名生成器 · Fuo Tools</title>
+  <meta name="description" content="输入中文含义，一键生成 camelCase、snake_case、PascalCase 等六种命名风格，覆盖变量、函数、类、常量、文件名、数据库与 CSS 场景，词典离线可用。" />
+  <meta name="color-scheme" content="dark light" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23101014' stroke='rgba(255,255,255,0.28)' stroke-width='1'/%3E%3Cpath d='M11 23V9h10M11 16h8.5' stroke='white' stroke-width='2.6' stroke-linecap='round' fill='none'/%3E%3C/svg%3E" />
+  <meta name="theme-color" content="#101014" />
+  <link rel="manifest" href="../../manifest.json" />
+  <!-- 主题：在首帧渲染前同步应用，避免闪色 -->
+  <script src="../../assets/js/theme.js?v=5"></script>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=11" />
+  <link rel="stylesheet" href="../../assets/css/accent.css?v=1" />
+  <link rel="stylesheet" href="../assets/css/tool.css?v=8" />
+</head>
+<body data-tool="naming">
+  <div class="shell">
+    <!-- ===== 侧边栏（共享组件，sidebar.js 填充） ===== -->
+    <aside class="sidebar" id="sidebar" data-active="tools" data-guard="1" hidden></aside>
+
+    <!-- ===== 主区 ===== -->
+    <div class="main-wrap">
+      <header class="topbar">
+        <nav class="crumbs mono" id="tc-crumb" aria-label="页面路径"></nav>
+        <div class="topbar-actions">
+          <button class="theme-btn" type="button" data-theme-toggle aria-label="切换亮色 / 暗色模式" title="切换主题">
+            <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="none"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- ===== 工具主体 ===== -->
+      <main class="content">
+    <div class="tc-tool-wrap" data-reveal>
+      <section class="tc-tool-head">
+        <i class="t-ic tc-tool-ic tone-teal" id="tool-icon" aria-hidden="true"></i>
+        <div>
+          <h1 id="tool-title">命名生成器</h1>
+          <p class="mono" id="tool-desc">输入中文含义，生成 camelCase / snake_case / PascalCase 等命名，内置词典离线可用</p>
+        </div>
+      </section>
+      <article class="card tc-tool-card">
+        <!-- 工具界面由 ../assets/js/tools/naming.js + ../assets/js/tool-page.js 渲染 -->
+        <div class="tool-body" id="tool-body"></div>
+      </article>
+      <p class="tc-foot mono">本地运行 · 输入不出本机 · <a id="tc-back" href="#">返回工具集</a></p>
+
+      <!-- H1/H2：使用指南 / 常见问题 / 安全说明（静态内容，供访客与搜索引擎读取） -->
+      <section class="card tc-guide" aria-labelledby="tc-guide-title">
+        <h2 id="tc-guide-title">命名生成器使用指南</h2>
+        <p>在「中文含义」中输入业务描述，例如「用户订单列表」「是否已启用」，也可以直接输入英文短语（如 user order list）。选择命名类型后回车或点击「生成命名」，即可得到 camelCase、snake_case、PascalCase、kebab-case、UPPER_SNAKE_CASE、UPPER-KEBAB-CASE 六种风格，推荐风格排在首位。点击每一行的「复制」即可取用；接入 AI 后还可以生成更多候选。</p>
+        <h3>常见问题</h3>
+        <dl class="tc-faq">
+          <dt>断网后还能使用命名生成器吗？</dt>
+          <dd>可以。分词与六种风格转换完全在浏览器本地完成，内置 200 余条常用开发词汇的中英词典，不联网也能正常生成；只有「AI 生成更多候选」需要网络。</dd>
+          <dt>结果里出现中文或提示「未在本地词典中找到」怎么办？</dt>
+          <dd>说明该片段不在内置词典范围内，已按原样保留在结果中。可换成更常见的说法（例如把「单据」写成「记录」），或在补充说明里写清背景后改用 AI 模式获取候选。</dd>
+        </dl>
+        <h3>安全说明</h3>
+        <p class="tc-guide-security"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.2" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="12" cy="15.2" r="1.3" fill="currentColor"/></svg><span>本地词典模式完全离线：分词与风格转换均在浏览器内完成，输入内容不会发送到任何服务器，断网后仍可使用。只有点击「AI 生成更多候选」按钮时，才会把输入内容与补充说明发送给站点的 AI 服务。</span></p>
+      </section>
+      <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "命名生成器",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Web",
+        "inLanguage": "zh-CN",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" },
+        "description": "输入中文含义，一键生成 camelCase、snake_case、PascalCase 等六种命名风格，覆盖变量、函数、类、常量、文件名、数据库与 CSS 场景，词典离线可用。"
+      }
+      </script>
+      <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          { "@type": "Question", "name": "断网后还能使用命名生成器吗？", "acceptedAnswer": { "@type": "Answer", "text": "可以。分词与六种风格转换完全在浏览器本地完成，内置 200 余条常用开发词汇的中英词典，不联网也能正常生成；只有「AI 生成更多候选」需要网络。" } },
+          { "@type": "Question", "name": "结果里出现中文或提示「未在本地词典中找到」怎么办？", "acceptedAnswer": { "@type": "Answer", "text": "说明该片段不在内置词典范围内，已按原样保留在结果中。可换成更常见的说法（例如把「单据」写成「记录」），或在补充说明里写清背景后改用 AI 模式获取候选。" } }
+        ]
+      }
+      </script>
+    </div>
+  </main>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Supabase SDK：本地打包（登录守卫用），不依赖任何 CDN -->
+  <script src="../../assets/vendor/supabase.min.js"></script>
+  <script src="../../assets/js/config.js?v=9"></script>
+  <script src="../../assets/js/fx.js?v=3"></script>
+  <script src="../../assets/js/wgzx-nav.js?v=1"></script>
+  <script src="../../assets/js/sidebar.js?v=13"></script>
+  <script src="../assets/js/ai-client.js?v=1"></script>
+  <script src="../assets/js/tools/naming.js?v=1"></script>
+  <script src="../assets/js/tool-page.js?v=9"></script>
+</body>
+</html>

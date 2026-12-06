@@ -1,0 +1,40 @@
+/* 看图理解(#/view) · 交互画布 / 参数 / 标注 / 小测 */
+
+.vis-canvas {
+  width: 100%; display: block; margin-top: 12px;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--card); touch-action: pan-y;
+}
+
+.vis-param { margin: 10px 0; }
+.vis-param-val {
+  font-variant-numeric: tabular-nums; font-weight: 700; color: var(--primary);
+  background: var(--primary-soft); border-radius: 8px; padding: 1px 10px; font-size: 13px;
+}
+.vis-param input[type='range'] { width: 100%; accent-color: var(--primary); min-height: 28px; }
+
+.vis-ann {
+  display: inline-flex; align-items: center; gap: 7px;
+  border: 1px solid var(--border); border-radius: 999px;
+  padding: 6px 14px; font-size: 13px; cursor: pointer;
+  min-height: 40px; user-select: none;
+}
+.vis-ann input { accent-color: var(--primary); width: 16px; height: 16px; }
+.vis-ann:hover { border-color: var(--primary); }
+
+.vis-quiz { padding: 10px 0; border-bottom: 1px dashed var(--border); }
+.vis-quiz:last-child { border-bottom: none; }
+.vis-quiz-q { font-size: 13.5px; font-weight: 600; }
+.vis-quiz-why {
+  margin: 8px 0 0; font-size: 12.5px; color: var(--muted-fg);
+  background: var(--muted); border-radius: 8px; padding: 7px 11px; line-height: 1.7;
+}
+
+@media (max-width: 640px) {
+  .vis-ann { padding: 6px 11px; font-size: 12.5px; }
+  .vis-canvas { border-radius: var(--radius-sm); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vis-canvas { animation: none; }
+}

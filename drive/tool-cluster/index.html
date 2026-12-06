@@ -6,14 +6,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>工具集 · Fuo Tools</title>
-  <meta name="description" content="Fuo Tools 工具集：JSON、颜色、密码、时间戳等小工具，本地运行，点开即用。" />
+  <meta name="description" content="Fuo Tools 在线工具集：JSON、颜色、密码、时间戳等二十余款小工具，全部在浏览器本地运行，点开即用，输入不出本机。" />
   <meta name="color-scheme" content="dark light" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23101014' stroke='rgba(255,255,255,0.28)' stroke-width='1'/%3E%3Cpath d='M11 23V9h10M11 16h8.5' stroke='white' stroke-width='2.6' stroke-linecap='round' fill='none'/%3E%3C/svg%3E" />
   <meta name="theme-color" content="#101014" />
   <link rel="manifest" href="../manifest.json" />
   <!-- 主题：在首帧渲染前同步应用，避免闪色 -->
   <script src="../assets/js/theme.js?v=5"></script>
-  <link rel="stylesheet" href="../assets/css/style.css?v=10" />
+  <link rel="stylesheet" href="../assets/css/style.css?v=11" />
   <link rel="stylesheet" href="../assets/css/accent.css?v=1" />
   <link rel="stylesheet" href="assets/css/tool.css?v=7" />
 </head>
@@ -38,13 +38,51 @@
         <section class="tc-hero" data-reveal>
           <p class="tc-eyebrow mono">// TOOL CLUSTER</p>
           <h1>工具集</h1>
-          <p>17 款小工具，全部在浏览器本地运行，输入不出本机。每个工具都有独立页面，点开即用。</p>
+          <p><span id="tc-tool-count">24</span> 款小工具，全部在浏览器本地运行，输入不出本机。每个工具都有独立页面，点开即用。</p>
         </section>
 
         <div class="tc-grid" id="tc-grid" aria-label="工具列表">
           <!-- 工具卡片由 assets/js/tool-page.js 渲染 -->
           <noscript><p class="tc-foot">需要启用 JavaScript 才能加载工具列表。</p></noscript>
         </div>
+
+        <!-- H1/H2：使用指南 / 常见问题 / 安全说明（静态内容，供访客与搜索引擎读取） -->
+        <section class="card tc-guide" aria-labelledby="tc-guide-title">
+          <h2 id="tc-guide-title">工具集使用指南</h2>
+          <p>工具全部在浏览器本地运行，输入内容不出本机。JSON 格式化与 Base64 编解码可免登录试用，其余工具登录后即可使用；收藏随账号同步，「最近使用」记录只保存在当前浏览器。按 Ctrl / ⌘ + K 可搜索全部工具；把站点安装到桌面或主屏幕后，已访问过的工具页可以离线使用。</p>
+          <h3>常见问题</h3>
+          <dl class="tc-faq">
+            <dt>工具会把我的数据上传吗？</dt>
+            <dd>不会。所有工具都在浏览器本地完成计算，文本、文件、密码等输入不会发送到任何服务器；只有你在个别工具里主动点「AI 解释」类按钮时，才会把当前内容发送给站点的 AI 服务。</dd>
+            <dt>为什么有些工具需要登录？</dt>
+            <dd>JSON 格式化与 Base64 编解码提供免登录试用；其余工具涉及收藏同步与使用记录等功能，需要登录账号使用。游客试用模式下结果仅保存在本机，不会云同步。</dd>
+          </dl>
+          <h3>安全说明</h3>
+          <p class="tc-guide-security"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.2" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="12" cy="15.2" r="1.3" fill="currentColor"/></svg><span>工具集内的计算均在浏览器本地完成，输入内容不会上传到任何服务器；安装到桌面或主屏幕后，已访问过的页面断网仍可使用。</span></p>
+        </section>
+        <script type="application/ld+json">
+        {
+          "@context": "https://schema.org",
+          "@type": "SoftwareApplication",
+          "name": "Fuo Tools 工具集",
+          "applicationCategory": "DeveloperApplication",
+          "operatingSystem": "Web",
+          "inLanguage": "zh-CN",
+          "isAccessibleForFree": true,
+          "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" },
+          "description": "Fuo Tools 在线工具集：JSON、颜色、密码、时间戳等二十余款小工具，全部在浏览器本地运行，点开即用，输入不出本机。"
+        }
+        </script>
+        <script type="application/ld+json">
+        {
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          "mainEntity": [
+            { "@type": "Question", "name": "工具会把我的数据上传吗？", "acceptedAnswer": { "@type": "Answer", "text": "不会。所有工具都在浏览器本地完成计算，文本、文件、密码等输入不会发送到任何服务器；只有你在个别工具里主动点「AI 解释」类按钮时，才会把当前内容发送给站点的 AI 服务。" } },
+            { "@type": "Question", "name": "为什么有些工具需要登录？", "acceptedAnswer": { "@type": "Answer", "text": "JSON 格式化与 Base64 编解码提供免登录试用；其余工具涉及收藏同步与使用记录等功能，需要登录账号使用。游客试用模式下结果仅保存在本机，不会云同步。" } }
+          ]
+        }
+        </script>
 
         <p class="tc-foot mono">更多工具随版本上新 · 去办公集看看：<a href="../office/">待办 / 打卡 / 番茄钟 →</a> · <a id="tc-back" href="#">返回工作台</a></p>
       </main>
@@ -55,9 +93,21 @@
 
   <!-- Supabase SDK：本地打包（登录守卫用），不依赖任何 CDN -->
   <script src="../assets/vendor/supabase.min.js"></script>
-  <script src="../assets/js/config.js?v=7"></script>
-  <script src="../assets/js/fx.js?v=2"></script>
-  <script src="../assets/js/sidebar.js?v=11"></script>
-  <script src="assets/js/tool-page.js?v=8"></script>
+  <script src="../assets/js/config.js?v=9"></script>
+  <script src="../assets/js/fx.js?v=3"></script>
+  <script src="../assets/js/wgzx-nav.js?v=1"></script>
+  <script src="../assets/js/sidebar.js?v=13"></script>
+  <!-- v1.2.0：外部工具定义（目录卡片 / 图标 / 收藏均由注册表驱动，须先于 tool-page.js 加载） -->
+  <script src="assets/js/ai-client.js?v=1"></script>
+  <script src="assets/js/tools/cors.js?v=1"></script>
+  <script src="assets/js/tools/tokens.js?v=1"></script>
+  <script src="assets/js/tools/regex-explain.js?v=1"></script>
+  <script src="assets/js/tools/docker.js?v=1"></script>
+  <script src="assets/js/tools/mdtable.js?v=1"></script>
+  <script src="assets/js/tools/minify.js?v=1"></script>
+  <script src="assets/js/tools/mock.js?v=1"></script>
+  <script src="assets/js/tools/naming.js?v=1"></script>
+  <script src="assets/js/tools/patches.js?v=1"></script>
+  <script src="assets/js/tool-page.js?v=9"></script>
 </body>
 </html>

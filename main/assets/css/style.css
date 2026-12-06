@@ -1121,6 +1121,66 @@ button.tool-chip { cursor: pointer; }
 }
 
 /* =====================================================
+   任务 2-c · C4 减少动效静态 Hero + C3 低功耗降级
+   html.fx-reduced：prefers-reduced-motion（fx.js 落类）
+   html.fx-low：帧率监视器判定低功耗（fx.js 落类）
+   两者共用同一组规则：装饰动画全停、极光固定在好看的静止位
+   （渐变与模糊保留，位移只向内，不产生横向溢出）；
+   hover / focus 的颜色阴影过渡不受影响；不用 display:none 防布局跳动。
+   ===================================================== */
+
+/* Hero 极光：停止漂移，固定在漂移中点的静止位 */
+html.fx-reduced .aurora-a,
+html.fx-low .aurora-a {
+  animation: none;
+  transform: translate(35px, 25px) scale(1.08);
+}
+html.fx-reduced .aurora-b,
+html.fx-low .aurora-b {
+  animation: none;
+  transform: translate(-30px, -20px) scale(1);
+}
+
+/* 其余持续运行的装饰动画一律停止（跑马灯 / 呼吸 / 浮动 / 旋转 / bento 视觉件）；
+   一次性入场（rise / pop）与功能性 loading spinner 属交互反馈，保留 */
+html.fx-reduced .marquee-track,
+html.fx-low .marquee-track,
+html.fx-reduced .bv-tile,
+html.fx-low .bv-tile,
+html.fx-reduced .bv-ring,
+html.fx-low .bv-ring,
+html.fx-reduced .bv-node,
+html.fx-low .bv-node,
+html.fx-reduced .bv-pulse,
+html.fx-low .bv-pulse,
+html.fx-reduced .bv-copied,
+html.fx-low .bv-copied,
+html.fx-reduced .bv-device,
+html.fx-low .bv-device,
+html.fx-reduced .bv-stop.is-now i,
+html.fx-low .bv-stop.is-now i,
+html.fx-reduced .t-cursor,
+html.fx-low .t-cursor,
+html.fx-reduced .dot-live,
+html.fx-low .dot-live { animation: none; }
+
+/* Hero 面板后仰兜底：JS 已跳过绑定，此处压制任何内联残留 */
+html.fx-reduced .mock,
+html.fx-low .mock { transform: none !important; }
+
+/* C3 低功耗额外兜底：feature 卡内部光斑层不再渲染 */
+html.fx-low .feature-card::after { opacity: 0; }
+
+/* ---------- C2 移动端性能降级（视口 < 768px） ----------
+   极光层 blur 减半（70→35px）、尺寸缩到约 70%、漂移时长放慢一倍；
+   交互过渡保留；桌面端（≥768px、无模式类）不命中任何规则 */
+@media (max-width: 767px) {
+  .aurora { filter: blur(35px); }
+  .aurora-a { width: 294px; height: 210px; animation-duration: 44s; }
+  .aurora-b { width: 238px; height: 238px; animation-duration: 52s; }
+}
+
+/* =====================================================
    彩色图标系统（Win11 设置页风）：5 色相统一包络
    ===================================================== */
 .tone-teal   { --ic: var(--ic-teal);   --ic-soft: rgba(141, 226, 215, 0.13); --ic-line: rgba(141, 226, 215, 0.32); --ic-glow: rgba(141, 226, 215, 0.10); }

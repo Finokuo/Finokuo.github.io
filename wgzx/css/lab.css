@@ -1,0 +1,98 @@
+/* 虚拟实验室(#/lab) · 五段式布局
+ * 全部使用全局变量, 暗色模式自动跟随 */
+
+.lab-bench, .lab-pool {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  border: 1.5px dashed var(--border-strong); border-radius: var(--radius-sm);
+  padding: 10px; min-height: 52px;
+}
+.lab-bench { border-style: solid; background: var(--muted); }
+
+.lab-app {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 40px; padding: 6px 13px;
+  border: 1px solid var(--border-strong); border-radius: 999px;
+  background: var(--card); color: var(--fg); font-size: 13px;
+  cursor: pointer; transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+.lab-app:hover { border-color: var(--primary); }
+.lab-app.on { border-color: var(--success); background: var(--success-soft); color: var(--success); font-weight: 600; }
+
+.lab-steps { display: flex; flex-direction: column; gap: 8px; }
+.lab-step {
+  display: flex; gap: 10px; padding: 10px 12px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--card);
+}
+.lab-step.cur { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(194, 41, 32, 0.10); }
+.lab-step.ok .lab-step-no { background: var(--success-soft); color: var(--success); }
+.lab-step.bad .lab-step-no { background: var(--danger-soft); color: var(--danger); }
+.lab-step.skip { opacity: 0.6; }
+.lab-step-no {
+  flex-shrink: 0; width: 26px; height: 26px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--primary-soft); color: var(--primary);
+  font-size: 13px; font-weight: 700;
+}
+.lab-step-text { font-size: 13.5px; line-height: 1.7; }
+
+.lab-action-box { margin-top: 8px; }
+.lab-action-box .btn { min-height: 40px; }
+
+.lab-param { margin: 10px 0; }
+.lab-param-val {
+  font-variant-numeric: tabular-nums; font-weight: 700; color: var(--primary);
+  background: var(--primary-soft); border-radius: 8px; padding: 1px 10px; font-size: 13px;
+}
+.lab-param input[type='range'] { width: 100%; accent-color: var(--primary); min-height: 28px; }
+
+.lab-readout { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.lab-read-chip {
+  background: var(--muted); border-radius: 8px; padding: 3px 11px;
+  font-size: 12.5px; font-weight: 600; color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.lab-canvas {
+  width: 100%; display: block; border: 1px solid var(--border);
+  border-radius: var(--radius-sm); background: var(--card);
+}
+
+.lab-table-wrap { overflow-x: auto; }
+.lab-table {
+  width: 100%; border-collapse: collapse; font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.lab-table th, .lab-table td {
+  border: 1px solid var(--border); padding: 7px 10px; text-align: left;
+  white-space: nowrap;
+}
+.lab-table th { background: var(--muted); font-weight: 600; }
+.lab-table tr.lab-avg td { background: var(--primary-soft); font-weight: 700; color: var(--primary); }
+
+.lab-report-body { line-height: 1.9; font-size: 13.5px; }
+.lab-report-title { font-size: 17px; font-weight: 800; margin-bottom: 8px; text-align: center; }
+.lab-report-steps { margin: 0; padding-left: 20px; }
+.lab-report-steps li { margin: 3px 0; }
+.lab-score-line { margin-top: 10px; font-size: 15px; color: var(--primary); }
+
+/* 打印: 报告区呈现整页试卷式样 */
+@media print {
+  .lab-step, .lab-bench, .lab-pool, .lab-canvas { page-break-inside: avoid; }
+  .lab-table th, .lab-table td { border: 1px solid #111; }
+  .lab-table th { background: #f2f0ea; }
+  .lab-report-title { font-family: var(--font-serif); }
+}
+
+@media (max-width: 640px) {
+  .lab-bench, .lab-pool { gap: 6px; padding: 8px; }
+  .lab-app { font-size: 12.5px; padding: 6px 11px; }
+  /* 触控目标: 滑杆 28→36px, 关联知识点链接徽章 24→36px(移动端可点面积) */
+  .lab-param input[type='range'] { min-height: 36px; }
+  .lab-kp-row a.badge { padding: 6px 10px; }
+  .lab-table th, .lab-table td { padding: 7px 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lab-app, .lab-step { transition: none; }
+}

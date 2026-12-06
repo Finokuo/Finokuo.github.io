@@ -19,11 +19,6 @@
       W.h('button', { onclick: function () { window.print() } }, '打印当前页'),
     )
 
-    // 托管环境(有后端)时提供源码包下载
-    if (W.ai && W.ai.backend) {
-      links.appendChild(W.h('a', { href: 'static-site.zip', download: '温故知新-静态版.zip' }, '下载静态版 ZIP'))
-    }
-
     root.innerHTML = ''
     root.appendChild(
       W.h(

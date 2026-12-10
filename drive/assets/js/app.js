@@ -315,7 +315,7 @@
     imgcom: 'tone-amber', jwt: 'tone-violet', radix: 'tone-teal', lorem: 'tone-amber',
     // v0.8 办公集
     todo: 'tone-teal', habit: 'tone-rose', pomodoro: 'tone-amber',
-    // G3：云笔记（工具集成员 tool-cluster/notes/，工作台高频磁贴之一）
+    // G3：云笔记（开发集成员 tool-cluster/notes/，工作台高频磁贴之一）
     notes: 'tone-teal',
   };
   var TOOL_GLYPHS = {
@@ -359,7 +359,7 @@
 
   /* ---------- G3：工作台高频磁贴（8 款 + 全部工具入口，替代原 16 静态磁贴） ----------
    * 容器在 index.html #quick-grid；tone / SVG 从原磁贴原样复制，默认序 = 高频序；
-   * notes 原无磁贴形态：云笔记页是工具集成员（PATHS.NOTES），图标沿用快捷笔记卡头图标。 */
+   * notes 原无磁贴形态：云笔记页是开发集成员（PATHS.NOTES），图标沿用快捷笔记卡头图标。 */
   var QUICK_TOOLS = [
     { id: 'json', label: 'JSON', tone: 'tone-teal', aria: '打开 JSON 格式化工具',
       icon: '<svg viewBox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>' },
@@ -432,7 +432,7 @@
       var more = document.createElement('a');
       more.className = 'tool tool-more';
       more.href = cluster;
-      more.setAttribute('aria-label', '打开工具集目录');
+      more.setAttribute('aria-label', '打开开发集目录');
       var mb = document.createElement('b');
       mb.className = 't-ic';
       mb.setAttribute('aria-hidden', 'true');
@@ -451,7 +451,7 @@
         grid.innerHTML = quickOrder().map(function (t) {
           return '<a class="tool" href="' + toolUrl(t.id) + '" aria-label="' + t.aria + '">' + t.label + '</a>';
         }).join('') +
-          '<a class="tool tool-more" href="' + cluster + '" aria-label="打开工具集目录">全部工具 →</a>';
+          '<a class="tool tool-more" href="' + cluster + '" aria-label="打开开发集目录">全部工具 →</a>';
       } catch (e2) { /* 连兜底都失败：保持空容器，不阻塞首屏 */ }
     }
   }
@@ -636,7 +636,7 @@
       });
     });
 
-    // 侧栏导航：工具集 / 办公集 / 收藏 / 设置
+    // 侧栏导航：开发集 / 办公集 / 收藏 / 设置
     var navTools = $('nav-tools');
     if (navTools && PATHS.TOOL_CLUSTER) navTools.href = PATHS.TOOL_CLUSTER;
     var navOffice = $('nav-office');
@@ -660,11 +660,6 @@
       a.addEventListener('click', function () {
         recordTool(slug);
       });
-    });
-
-    // v0.9：AI 管理大师 → /aimanager/ 桌面版下载页（v1.0.0 由 /fuotool/ 更名，网页端只做下载引导）
-    document.querySelectorAll('[data-aimanager-link]').forEach(function (a) {
-      if (PATHS.AIMANAGER) a.href = PATHS.AIMANAGER;
     });
 
     // v0.9：点头像直达个人展示页 /drive/u/?u=<username>

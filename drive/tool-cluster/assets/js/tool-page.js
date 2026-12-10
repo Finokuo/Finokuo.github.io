@@ -1,5 +1,5 @@
 /* =====================================================
- * Fuo Tools · 工具集引擎（tool-cluster 专用）
+ * Fuo Tools · 开发集引擎（tool-cluster 专用）
  * 目录页（body[data-page="cluster"]）→ 渲染工具卡片网格
  * 工具页（body[data-tool="<slug>"]）→ 渲染对应工具 + 使用记录
  * 全部本地运行；登录守卫未通过时送回主页。
@@ -155,6 +155,23 @@
 
   var TOOLS = {};
   window.FUO_TOOLS = TOOLS; // 暴露：未来新增工具可直接挂载
+
+  /* v1.2.1：「开发集」内的分类标注（目录页卡片用）。
+   * 集合名已明确为「开发集」，但收录的 24 款里有 6 款并非开发者专属
+   * （设计 / 运营 / 学生同样会用），目录页以「通用」标签做视觉分层，
+   * 避免分类名与内容不符造成预期偏差。
+   * 未在此表登记的 slug 一律视为开发工具，不加标签。
+   * 增删工具时只需改这一处，无需触碰各工具定义文件。 */
+  var GENERAL_TOOLS = {
+    color: 1,     // 颜色工具 —— 设计 / 前端通用
+    password: 1,  // 密码生成器 —— 所有人
+    textstats: 1, // 文本统计 —— 学生 / 文字工作者
+    qrcode: 1,    // 二维码生成 —— 运营 / 线下门店
+    imgcom: 1,    // 图片压缩 —— 电商 / 自媒体
+    lorem: 1,     // Lorem 占位文本 —— 排版设计
+    textclean: 1  // 文本清洗 —— 运营 / 数据整理
+  };
+  function isGeneral(slug) { return !!GENERAL_TOOLS[slug]; }
 
   /* v9（v1.2.0）：外部工具定义合并。
    * 新工具不写进本文件，而是各自放在 assets/js/tools/<slug>.js，向
@@ -2006,7 +2023,7 @@
    * System 专属入口：目录页末尾追加 Terminal 卡片
    * 仅当登录者恰好是 System 时渲染（预览模式展示外壳）
    * ===================================================== */
-  /* 云笔记卡：工具集第 9 位（所有登录用户可见） */
+  /* 云笔记卡：开发集第 9 位（所有登录用户可见） */
   function notesCard(idx) {
     var a = h('a', 'tc-card tc-card-notes');
     a.href = window.FUO_TOOL_URL ? window.FUO_TOOL_URL('notes') : 'notes/index.html';
@@ -2018,7 +2035,13 @@
     ic.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><path d="M6 4h9l4 4v12a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20V5.5A1.5 1.5 0 0 1 6.5 4H6Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14.5 4v4.5H19M8.5 13h7M8.5 16.5h4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 
     var txt = h('div', 'tc-card-txt');
-    txt.appendChild(h('b', null, '云笔记'));
+    /* v1.2.1：云笔记是工作区而非工具，标「工作区」避免与开发工具混淆 */
+    var titleRow = h('div', 'tc-card-title');
+    titleRow.appendChild(h('b', null, '云笔记'));
+    var tag = h('span', 'tc-card-tag mono', '工作区');
+    tag.title = '多笔记工作区，非单点工具';
+    titleRow.appendChild(tag);
+    txt.appendChild(titleRow);
     txt.appendChild(h('p', null, '多笔记 · 文件夹 · 快捷笔记 · 实时云同步'));
 
     a.appendChild(ic);
@@ -2079,10 +2102,58 @@
       '" fill="none" aria-hidden="true">' + (SVG[id] || '') + '</svg>';
   }
 
+  /* =====================================================
+   * v1.4.0：头牌卡「豆沙包 IDE」（目录首位，横跨 4 格）
+   * 它是完整应用而非单点工具 → 不进 TOOLS 注册表，
+   * 工具数量口径（toolsLocal / tc-tool-count）保持不变。
+   * 图标配色取自 IDE 自身品牌渐变：紫 #a78bfa → 青 #67e8f9
+   * ===================================================== */
+  var IDE_SLUG = 'doushabao';
+
+  function ideCard() {
+    var a = h('a', 'tc-card tc-card-hero');
+    a.href = window.FUO_TOOL_URL ? window.FUO_TOOL_URL(IDE_SLUG) : IDE_SLUG + '/index.html';
+    a.setAttribute('aria-label', '打开豆沙包 IDE —— 浏览器内代码编辑器，离线可用');
+    a.style.setProperty('--i', '0');
+
+    var ic = h('i', 't-ic tc-card-ic');
+    ic.setAttribute('aria-hidden', 'true');
+    ic.innerHTML = '<svg viewBox="0 0 32 32" width="27" height="27" fill="none" aria-hidden="true">' +
+      '<path class="ide-a" d="M9.5 10.5 16 16l-6.5 5.5" stroke="#a78bfa" stroke-width="2.9" ' +
+      'stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path class="ide-b" d="M17.5 21.5h5" stroke="#67e8f9" stroke-width="2.9" ' +
+      'stroke-linecap="round"/></svg>';
+
+    var txt = h('div', 'tc-card-txt');
+    var titleRow = h('div', 'tc-card-title');
+    titleRow.appendChild(h('b', null, '豆沙包 IDE'));
+    var tagApp = h('span', 'tc-card-tag mono', '编辑器');
+    tagApp.title = '完整应用，不是单点小工具';
+    titleRow.appendChild(tagApp);
+    var tagOff = h('span', 'tc-card-tag mono', '离线');
+    tagOff.title = '主体功能断网可用；Python / EXE 首次运行需联网加载运行时';
+    titleRow.appendChild(tagOff);
+    txt.appendChild(titleRow);
+    txt.appendChild(h('p', null, '浏览器里跑的多文件代码编辑器：语法高亮、命令面板、内置运行预览，项目存在本机。'));
+
+    var chips = h('div', 'tc-hero-chips');
+    ['多语言高亮', '多标签项目', '运行预览', '本地存储'].forEach(function (t) {
+      chips.appendChild(h('span', null, t));
+    });
+    txt.appendChild(chips);
+
+    a.appendChild(ic);
+    a.appendChild(txt);
+    a.appendChild(h('span', 'tc-go mono', '打开 →'));
+    return a;
+  }
+
   function renderCluster() {
     var grid = document.getElementById('tc-grid');
     if (!grid) return;
-    var i = 0;
+    /* 头牌卡占据首行整宽（4 格），后续工具卡从第 2 行开始错峰入场 */
+    grid.appendChild(ideCard());
+    var i = 1;
     Object.keys(TOOLS).forEach(function (slug) {
       var t = TOOLS[slug];
       var a = h('a', 'tc-card');
@@ -2095,7 +2166,15 @@
       ic.innerHTML = svgFor(slug, 18);
 
       var txt = h('div', 'tc-card-txt');
-      txt.appendChild(h('b', null, t.name));
+      /* v1.2.1：标题行 —— 名称 + 「通用」标签（非开发者专属的工具做视觉分层） */
+      var titleRow = h('div', 'tc-card-title');
+      titleRow.appendChild(h('b', null, t.name));
+      if (isGeneral(slug)) {
+        var tag = h('span', 'tc-card-tag mono', '通用');
+        tag.title = '非开发者专属工具，设计 / 运营 / 学生同样适用';
+        titleRow.appendChild(tag);
+      }
+      txt.appendChild(titleRow);
       txt.appendChild(h('p', null, t.desc));
 
       a.appendChild(ic);

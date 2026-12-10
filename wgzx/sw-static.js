@@ -7,7 +7,7 @@
  *   - sw-register.js 用 site-config 版本注册本文件(?swv=...), SW 脚本 URL 变化
  *     触发浏览器更新检测 → 新 SW 安装 → 新缓存集
  * 部署位置无关(子目录安全, Fuo Tools 并入适配):
- *   - 预缓存清单与导航壳键全部使用「相对本 SW 脚本」的路径, 部署在域名根(wgzx.cc.cd/)
+ *   - 预缓存清单与导航壳键全部使用「相对本 SW 脚本」的路径, 部署在域名根(wgrzx.space.zhipuaidemo.cn/)
  *     或子目录(finokuo.cc.cd/wgzx/)均可; 应用根目录由 ROOT(= 本 SW 所在目录)统一推导
  * 策略:
  *   - 页面导航: network-first → 缓存壳(离线可打开)

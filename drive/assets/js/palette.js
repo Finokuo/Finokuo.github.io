@@ -5,7 +5,7 @@
  *   或点击任意 [data-palette-trigger] 入口按钮（document 级事件委托，
  *   含 #pal-open）；工作台顶栏没有入口时自动注入 button.pal-trigger。
  * 数据源：
- *   · 页面（工作台 / 工具集 / 办公集 / 云笔记 / 回收站 / 收藏 / 设置 / 桌面版）
+ *   · 页面（工作台 / 开发集 / 办公集 / 云笔记 / 回收站 / 收藏 / 设置）
  *   · 24 款工具（TOOLS_META）+ 办公集 3 款（OFFICE_META）
  *   · 操作（新建笔记 / 切换主题 / 折叠侧栏[仅含侧栏页面]）
  *   · 笔记标题异步搜索（登录后可用，防抖 220ms）
@@ -82,15 +82,12 @@
 
   var PAGES = [
     { label: '工作台', hint: 'drive',   url: PATHS.DRIVE,        kw: 'home 仪表盘 欢迎回来', previewable: true },
-    { label: '工具集', hint: 'tools',   url: PATHS.TOOL_CLUSTER, kw: 'tools 全部工具 目录', previewable: true },
+    { label: '开发集', hint: 'tools',   url: PATHS.TOOL_CLUSTER, kw: 'tools 全部工具 目录 开发 开发者 dev 开发集', previewable: true },
     { label: '办公集', hint: 'office',  url: PATHS.OFFICE,       kw: 'office 办公 待办 习惯 番茄', previewable: true },
     { label: '云笔记', hint: 'notes',   url: PATHS.NOTES,        kw: 'notes 笔记 markdown 编辑', previewable: true },
     { label: '回收站', hint: 'recycle', url: PATHS.RECYCLE,      kw: 'recycle 回收站 恢复 删除 bin', previewable: true },
     { label: '收藏',   hint: 'favorites', url: PATHS.FAVORITES,  kw: 'favorites star 收藏夹', previewable: false },
     { label: '设置',   hint: 'settings',  url: PATHS.SETTINGS,   kw: 'settings 设置 密码 开关 主题色', previewable: false },
-    // v0.9：桌面版下载页（AI 管理大师引导；v1.0.0 由 /fuotool/ 更名 /aimanager/）
-    { label: 'Fuo Tool 桌面版', hint: 'aimanager', url: PATHS.AIMANAGER,
-      kw: 'aimanager fuotool desktop 桌面 下载 exe AI管理大师 扫描 智能体', previewable: false },
   ];
 
   var SEARCH_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';

@@ -12,7 +12,7 @@
 (function () {
   'use strict';
 
-  var CACHE = 'fuo-shell-v16';
+  var CACHE = 'fuo-shell-v19';
   var SHELL = [
     '/drive/',
     '/drive/index.html',
@@ -41,8 +41,10 @@
     '/drive/office/pomodoro/assets/pomodoro.js',
     '/drive/recycle/',
     '/drive/n/',
-    // v1.2：工具集（tool-cluster）——目录页、24 个工具页、共享资源与新增工具脚本
+    // v1.2：开发集（tool-cluster）——目录页、24 个工具页、共享资源与新增工具脚本
     '/drive/tool-cluster/',
+    // v1.4：头牌应用「豆沙包 IDE」（单文件 745KB，离线可用）
+    '/drive/tool-cluster/doushabao/',
     '/drive/tool-cluster/json/',
     '/drive/tool-cluster/color/',
     '/drive/tool-cluster/password/',
@@ -67,6 +69,14 @@
     '/drive/tool-cluster/minify/',
     '/drive/tool-cluster/mock/',
     '/drive/tool-cluster/naming/',
+    '/drive/tool-cluster/sqlfmt/',
+    '/drive/tool-cluster/cron/',
+    '/drive/tool-cluster/gitignore/',
+    '/drive/tool-cluster/httpstatus/',
+    '/drive/tool-cluster/json2ts/',
+    '/drive/tool-cluster/regex-replace/',
+    '/drive/tool-cluster/contrast/',
+    '/drive/tool-cluster/textclean/',
     '/drive/tool-cluster/assets/css/tool.css',
     '/drive/tool-cluster/assets/js/tool-page.js',
     '/drive/tool-cluster/assets/js/ai-client.js',
@@ -79,6 +89,14 @@
     '/drive/tool-cluster/assets/js/tools/minify.js',
     '/drive/tool-cluster/assets/js/tools/mock.js',
     '/drive/tool-cluster/assets/js/tools/naming.js',
+    '/drive/tool-cluster/assets/js/tools/sqlfmt.js',
+    '/drive/tool-cluster/assets/js/tools/cron.js',
+    '/drive/tool-cluster/assets/js/tools/gitignore.js',
+    '/drive/tool-cluster/assets/js/tools/httpstatus.js',
+    '/drive/tool-cluster/assets/js/tools/json2ts.js',
+    '/drive/tool-cluster/assets/js/tools/regex-replace.js',
+    '/drive/tool-cluster/assets/js/tools/contrast.js',
+    '/drive/tool-cluster/assets/js/tools/textclean.js',
     '/drive/manifest.json'
   ];
 
@@ -137,7 +155,7 @@
         }).catch(function () {
           return caches.match(req).then(function (hit) {
             if (hit) return hit;
-            /* 断网回退链：本页缓存 → 工具集目录页（/drive/tool-cluster 前缀的页面）→ 工作台首页 */
+            /* 断网回退链：本页缓存 → 开发集目录页（/drive/tool-cluster 前缀的页面）→ 工作台首页 */
             if (url.pathname.indexOf('/drive/tool-cluster/') === 0) {
               return caches.match('/drive/tool-cluster/').then(function (cluster) {
                 return cluster || caches.match('/drive/index.html');

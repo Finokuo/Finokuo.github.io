@@ -17,26 +17,22 @@ window.FUO_CONFIG = {
 
 /**
  * 计算站点基础路径。
- * 线上（Finokuo.github.io）时 base = ''，路径为 /main/ /drive/；
- * 本地或沙盒预览（挂在 /fuo/ 之下）时自动带上前缀，
- * 且目录路径需要显式 /index.html 才能被静态服务器解析。
+ * v1.2.1：站点始终部署在域名根路径，路径为 /main/ /drive/。
+ * 原先的「沙盒预览（挂在 /fuo/ 之下）自动带前缀」逻辑已移除，理由同 drive 侧 config.js。
  */
-window.FUO_BASE = (function () {
-  var path = window.location.pathname;
-  return path.indexOf('/fuo/') !== -1 ? path.slice(0, path.indexOf('/fuo/')) + '/fuo' : '';
-})();
+window.FUO_BASE = '';
 
-window.FUO_SUFFIX = window.FUO_BASE ? '/index.html' : '/';
+window.FUO_SUFFIX = '/';
 
 window.FUO_PATHS = {
   MAIN: window.FUO_BASE + '/main' + window.FUO_SUFFIX,
   DRIVE: window.FUO_BASE + '/drive' + window.FUO_SUFFIX,
-  // 工具集目录页：/drive/tool-cluster/（各工具在其下的独立子目录）
+  // 开发集目录页：/drive/tool-cluster/（各工具在其下的独立子目录）
   TOOL_CLUSTER: window.FUO_BASE + '/drive/tool-cluster' + window.FUO_SUFFIX,
 };
 
 /**
- * 工具集内跳转：slug → /drive/tool-cluster/<slug>/
+ * 开发集内跳转：slug → /drive/tool-cluster/<slug>/
  */
 window.FUO_TOOL_URL = function (slug) {
   return window.FUO_BASE + '/drive/tool-cluster/' + encodeURIComponent(slug) + window.FUO_SUFFIX;

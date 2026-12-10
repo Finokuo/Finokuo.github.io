@@ -1,30 +1,24 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+  <!-- v0.9.9 CSP：GitHub Pages 不解析 _headers 的替代方案（meta 形态） -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://mxvlyuteecnyencjebyt.supabase.co wss://mxvlyuteecnyencjebyt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fuo Tools</title>
+  <title>Fuo Tools — 安静的云工作台</title>
+  <!-- v0.9.9：按 DeepSeek 审计建议，根路径从「纯 JS 重定向」升级为
+       「真落地页 + 智能跳转」——爬虫可索引（h1 + 描述 + 静态链接），
+       无 JS / 跳转失败时按钮可直接点，JS 正常时依旧秒级分流零闪烁 -->
+  <meta name="description" content="Fuo Tools：精选开发者与效率小工具，在线 JSON 格式化、Base64、二维码、云笔记等 17 款。注册免费，多端云同步，数据随时导出。" />
   <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#07080a" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23101014' stroke='rgba(255,255,255,0.28)' stroke-width='1'/%3E%3Cpath d='M11 23V9h10M11 16h8.5' stroke='white' stroke-width='2.6' stroke-linecap='round' fill='none'/%3E%3C/svg%3E" />
-  <!--
-    Fuo Tools · 根入口
-    部署在 Finokuo.github.io 仓库根目录。
-    作用：访客打开根域名时，按登录态秒级分流——
-      · 已登录  → /drive/（工作台）
-      · 未登录  → /main/（主页）
-    说明：通过读取 Supabase 在 localStorage 的会话键来判断，
-    无需等待 SDK 加载，零闪烁。若令牌已过期，/drive/ 会自行
-    校验后把访客送回 /main/，行为正确。
-  -->
   <script>
     (function () {
       var REF = 'mxvlyuteecnyencjebyt'; // Supabase 项目 ref
-      // 路径自适应：线上 = ''，本地/沙盒预览（挂在 /fuo/ 下）自动带前缀，
-      // 且预览环境需要显式 /index.html 才能被静态服务器解析
-      var path = window.location.pathname;
-      var inPreview = path.indexOf('/fuo/') !== -1;
-      var base = inPreview ? path.slice(0, path.indexOf('/fuo/')) + '/fuo' : '';
-      var suffix = inPreview ? '/index.html' : '/';
+      // v1.2.1：站点固定部署在域名根路径，原「沙盒预览（/fuo/ 前缀）」自适应已移除
+      var base = '';
+      var suffix = '/';
       var go = base + '/main' + suffix;
       try {
         var raw = localStorage.getItem('sb-' + REF + '-auth-token');
@@ -38,6 +32,9 @@
           if (hasSession) go = base + '/drive' + suffix;
         }
       } catch (e) { go = base + '/main' + suffix; }
+      /* 主按钮与自动跳转同目标；JS 异常时按钮 href 兜底由 meta refresh 承接 */
+      var enter = document.getElementById('cta-enter');
+      if (enter) enter.setAttribute('href', go);
       window.location.replace(go);
     })();
   </script>
@@ -45,16 +42,51 @@
     body {
       font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
       display: grid; place-items: center; min-height: 100vh;
-      background: #07090b; color: #6b757b;
+      background: #07080a; color: #6b757b; margin: 0;
     }
-    p { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12px; letter-spacing: 0.06em; }
-    a { color: #9d9da7; }
+    .landing { text-align: center; padding: 24px; max-width: 480px; }
+    .brand {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-weight: 700; color: #e8eaed; font-size: 15px; letter-spacing: 0.02em;
+    }
+    .brand .mark {
+      width: 30px; height: 30px; border-radius: 8px;
+      background: #101014; border: 1px solid rgba(255,255,255,0.28);
+      display: grid; place-items: center;
+      color: #fff; font-size: 14px; font-weight: 700;
+    }
+    h1 { color: #e8eaed; font-size: 30px; letter-spacing: -0.03em; margin: 26px 0 10px; line-height: 1.2; }
+    .sub { color: #8b949c; font-size: 14px; line-height: 1.7; margin: 0 0 28px; }
+    .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .cta a {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 12px 20px; border-radius: 10px; font-size: 14px; font-weight: 600;
+      text-decoration: none; min-height: 44px; box-sizing: border-box;
+      transition: opacity .18s ease, transform .18s ease;
+    }
+    .cta a:hover { opacity: .9; transform: translateY(-1px); }
+    .cta .primary { background: #2dd4bf; color: #04211d; }
+    .cta .ghost { background: transparent; color: #c6ccd2; border: 1px solid #2e353b; }
+    .trust {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 12px; color: #565f66; letter-spacing: 0.05em; margin-top: 26px;
+    }
+    p { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
   </style>
-  <!-- 无 JS / 脚本异常时的兜底跳转 -->
-  <meta http-equiv="refresh" content="1;url=/main/" />
+  <!-- 无 JS / 脚本异常时的兜底跳转（落地页可见期 3 秒，按钮亦可直接点） -->
+  <meta http-equiv="refresh" content="3;url=/main/" />
 </head>
 <body>
-  <p>正在进入 FUO TOOLS…</p>
-  <noscript><p><a href="/main/">点击进入主页</a></p></noscript>
+  <main class="landing">
+    <span class="brand"><span class="mark" aria-hidden="true">F</span>FUO TOOLS</span>
+    <h1>小工具，大能量。</h1>
+    <p class="sub">精选的开发者与效率小工具。注册一个账号，收藏、笔记与使用记录在所有设备间无缝同步。</p>
+    <div class="cta">
+      <a id="cta-enter" class="primary" href="/drive/">进入工作台</a>
+      <a id="cta-more" class="ghost" href="/main/">先看看有什么</a>
+    </div>
+    <p class="trust mono">无需安装 · 一分钟上手 · 数据随时导出</p>
+    <noscript><p style="margin-top:18px"><a href="/main/" style="color:#9d9da7">JS 已禁用？点击进入主页</a></p></noscript>
+  </main>
 </body>
 </html>

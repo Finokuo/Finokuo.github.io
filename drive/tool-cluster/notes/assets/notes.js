@@ -741,7 +741,7 @@
 
   /* ---------- H5：编辑器空态对齐统一规格 ----------
    * index.html 壳不可动：由 JS 给 #nb-empty 补挂 .empty-state 类并注入 24px 图标
-   * （标题/说明结构不变，视觉规格与收藏页/工具集对齐，见 notes.css） */
+   * （标题/说明结构不变，视觉规格与收藏页/开发集对齐，见 notes.css） */
   function decorateEditorEmpty() {
     if (!emptyEl || emptyEl.getAttribute('data-empty-deco') === '1') return;
     emptyEl.setAttribute('data-empty-deco', '1');

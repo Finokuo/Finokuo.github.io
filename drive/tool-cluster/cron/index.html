@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <!-- v0.9.9 CSP：GitHub Pages 不解析 _headers 的替代方案（meta 形态；frame-ancestors/HSTS 等指令 meta 不支持，详见 README 安全章节） -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://mxvlyuteecnyencjebyt.supabase.co wss://mxvlyuteecnyencjebyt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cron 表达式生成器 · Fuo Tools</title>
+  <meta name="description" content="Cron 表达式生成器：浏览器本地可视化生成 5 字段 Cron 表达式，反向解析任意表达式的中文含义，并计算未来若干次执行时间，支持标准 5 字段与 Quartz 6/7 字段，数据不上传。" />
+  <meta name="color-scheme" content="dark light" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23101014' stroke='rgba(255,255,255,0.28)' stroke-width='1'/%3E%3Cpath d='M11 23V9h10M11 16h8.5' stroke='white' stroke-width='2.6' stroke-linecap='round' fill='none'/%3E%3C/svg%3E" />
+  <meta name="theme-color" content="#101014" />
+  <link rel="manifest" href="../../manifest.json" />
+  <!-- 主题：在首帧渲染前同步应用，避免闪色 -->
+  <script src="../../assets/js/theme.js?v=5"></script>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=11" />
+  <link rel="stylesheet" href="../../assets/css/accent.css?v=1" />
+  <link rel="stylesheet" href="../assets/css/tool.css?v=9" />
+</head>
+<body data-tool="cron">
+  <div class="shell">
+    <!-- ===== 侧边栏（共享组件，sidebar.js 填充） ===== -->
+    <aside class="sidebar" id="sidebar" data-active="tools" data-guard="1" hidden></aside>
+
+    <!-- ===== 主区 ===== -->
+    <div class="main-wrap">
+      <header class="topbar">
+        <nav class="crumbs mono" id="tc-crumb" aria-label="页面路径"></nav>
+        <div class="topbar-actions">
+          <button class="theme-btn" type="button" data-theme-toggle aria-label="切换亮色 / 暗色模式" title="切换主题">
+            <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M7.2 17.7l-1.4 1.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="none"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- ===== 工具主体 ===== -->
+      <main class="content">
+    <div class="tc-tool-wrap" data-reveal>
+      <section class="tc-tool-head">
+        <i class="t-ic tc-tool-ic tone-amber" id="tool-icon" aria-hidden="true"></i>
+        <div>
+          <h1 id="tool-title">Cron 表达式生成器</h1>
+          <p class="mono" id="tool-desc">可视化生成 Cron 表达式，反向解析含义并计算未来执行时间</p>
+        </div>
+      </section>
+      <article class="card tc-tool-card">
+        <!-- 工具界面由 ../assets/js/tools/cron.js + ../assets/js/tool-page.js 渲染 -->
+        <div class="tool-body" id="tool-body"></div>
+      </article>
+      <p class="tc-foot mono">本地运行 · 输入不出本机 · <a id="tc-back" href="#">返回开发集</a></p>
+
+      <!-- H1/H2：使用指南 / 常见问题 / 安全说明（静态内容，供访客与搜索引擎读取） -->
+      <section class="card tc-guide" aria-labelledby="tc-guide-title">
+        <h2 id="tc-guide-title">Cron 表达式生成器使用指南</h2>
+        <p>「生成」标签页通过五个字段的快捷选择器（分钟 / 小时 / 日 / 月 / 周）拼出表达式，每个字段都可切换「每」、「指定」、「区间」、「步长」几种模式，下方实时给出表达式与中文释义。「解析」标签页粘贴已有表达式，工具会拆解每个字段并说明含义，同时校验是否合法。</p>
+        <p>「执行时间」列出从当前时刻起的未来若干次触发时间，便于确认「0 9 * * 1-5」确实是工作日上午 9 点。工具同时识别标准 5 字段（分 时 日 月 周）与 Quartz 风格的 6 / 7 字段（多出秒与年份），并标出星期与日期同时限定时的「或」关系。</p>
+        <h3>常见问题</h3>
+        <dl class="tc-faq">
+          <dt>为什么「日」和「周」同时指定时是「或」的关系？</dt>
+          <dd>这是 Cron 的标准行为：当日（day-of-month）与周（day-of-week）都不是 * 时，两者取并集而非交集。例如「0 0 1 * 1」表示每月 1 号或每周一都会触发，而不是「既是 1 号又是周一」。</dd>
+          <dt>能用于 crontab 吗？</dt>
+          <dd>可以。标准 5 字段格式与 Linux crontab 完全一致，复制后直接粘贴即可。Quartz 6/7 字段格式用于 Java 的 Quartz 调度器或 Spring 的 @Scheduled 注解。</dd>
+          <dt>「执行时间」是怎么算的？</dt>
+          <dd>工具从当前本地时间开始逐分钟推进，按字段规则匹配，直到收集够指定次数为止。带年份字段的表达式超出范围时会提示无后续执行时间。</dd>
+        </dl>
+        <h3>安全说明</h3>
+        <p class="tc-guide-security"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.2" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="12" cy="15.2" r="1.3" fill="currentColor"/></svg><span>本工具在浏览器本地完成计算，输入内容不会上传到任何服务器；断网后仍可使用。</span></p>
+      </section>
+      <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Cron 表达式生成器",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Web",
+        "inLanguage": "zh-CN",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" },
+        "description": "Cron 表达式生成器：浏览器本地可视化生成 5 字段 Cron 表达式，反向解析任意表达式的中文含义，并计算未来若干次执行时间，支持标准 5 字段与 Quartz 6/7 字段，数据不上传。"
+      }
+      </script>
+      <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          { "@type": "Question", "name": "为什么「日」和「周」同时指定时是「或」的关系？", "acceptedAnswer": { "@type": "Answer", "text": "这是 Cron 的标准行为：当日（day-of-month）与周（day-of-week）都不是 * 时，两者取并集而非交集。例如「0 0 1 * 1」表示每月 1 号或每周一都会触发，而不是「既是 1 号又是周一」。" } },
+          { "@type": "Question", "name": "能用于 crontab 吗？", "acceptedAnswer": { "@type": "Answer", "text": "可以。标准 5 字段格式与 Linux crontab 完全一致，复制后直接粘贴即可。Quartz 6/7 字段格式用于 Java 的 Quartz 调度器或 Spring 的 @Scheduled 注解。" } },
+          { "@type": "Question", "name": "「执行时间」是怎么算的？", "acceptedAnswer": { "@type": "Answer", "text": "工具从当前本地时间开始逐分钟推进，按字段规则匹配，直到收集够指定次数为止。带年份字段的表达式超出范围时会提示无后续执行时间。" } }
+        ]
+      }
+      </script>
+    </div>
+  </main>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Supabase SDK：本地打包（登录守卫用），不依赖任何 CDN -->
+  <script src="../../assets/vendor/supabase.min.js"></script>
+  <script src="../../assets/js/config.js?v=10"></script>
+  <script src="../../assets/js/fx.js?v=3"></script>
+  <script src="../../assets/js/wgzx-nav.js?v=2"></script>
+  <script src="../../assets/js/sidebar.js?v=13"></script>
+  <script src="../assets/js/ai-client.js?v=1"></script>
+  <script src="../assets/js/tools/cron.js?v=1"></script>
+  <script src="../assets/js/tool-page.js?v=10"></script>
+</body>
+</html>

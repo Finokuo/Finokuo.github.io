@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <!-- v0.9.9 CSP：GitHub Pages 不解析 _headers 的替代方案（meta 形态；frame-ancestors/HSTS 等指令 meta 不支持，详见 README 安全章节） -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://mxvlyuteecnyencjebyt.supabase.co wss://mxvlyuteecnyencjebyt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>正则替换批处理 · Fuo Tools</title>
+  <meta name="description" content="正则替换批处理：浏览器本地对文本做正则批量替换，实时显示命中数量、替换前后对比与逐条替换明细，支持 $1 $2 $&amp; $&lt;name&gt; 捕获组引用与全局、忽略大小写、多行等标志，数据不上传。" />
+  <meta name="color-scheme" content="dark light" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23101014' stroke='rgba(255,255,255,0.28)' stroke-width='1'/%3E%3Cpath d='M11 23V9h10M11 16h8.5' stroke='white' stroke-width='2.6' stroke-linecap='round' fill='none'/%3E%3C/svg%3E" />
+  <meta name="theme-color" content="#101014" />
+  <link rel="manifest" href="../../manifest.json" />
+  <!-- 主题：在首帧渲染前同步应用，避免闪色 -->
+  <script src="../../assets/js/theme.js?v=5"></script>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=11" />
+  <link rel="stylesheet" href="../../assets/css/accent.css?v=1" />
+  <link rel="stylesheet" href="../assets/css/tool.css?v=9" />
+</head>
+<body data-tool="regex-replace">
+  <div class="shell">
+    <!-- ===== 侧边栏（共享组件，sidebar.js 填充） ===== -->
+    <aside class="sidebar" id="sidebar" data-active="tools" data-guard="1" hidden></aside>
+
+    <!-- ===== 主区 ===== -->
+    <div class="main-wrap">
+      <header class="topbar">
+        <nav class="crumbs mono" id="tc-crumb" aria-label="页面路径"></nav>
+        <div class="topbar-actions">
+          <button class="theme-btn" type="button" data-theme-toggle aria-label="切换亮色 / 暗色模式" title="切换主题">
+            <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M7.2 17.7l-1.4 1.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="none"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- ===== 工具主体 ===== -->
+      <main class="content">
+    <div class="tc-tool-wrap" data-reveal>
+      <section class="tc-tool-head">
+        <i class="t-ic tc-tool-ic tone-rose" id="tool-icon" aria-hidden="true"></i>
+        <div>
+          <h1 id="tool-title">正则替换批处理</h1>
+          <p class="mono" id="tool-desc">正则批量替换：实时预览命中、替换结果与逐条明细</p>
+        </div>
+      </section>
+      <article class="card tc-tool-card">
+        <!-- 工具界面由 ../assets/js/tools/regex-replace.js + ../assets/js/tool-page.js 渲染 -->
+        <div class="tool-body" id="tool-body"></div>
+      </article>
+      <p class="tc-foot mono">本地运行 · 输入不出本机 · <a id="tc-back" href="#">返回开发集</a></p>
+
+      <!-- H1/H2：使用指南 / 常见问题 / 安全说明（静态内容，供访客与搜索引擎读取） -->
+      <section class="card tc-guide" aria-labelledby="tc-guide-title">
+        <h2 id="tc-guide-title">正则替换批处理使用指南</h2>
+        <p>上方填正则表达式与替换模板（支持 $1、$2 引用捕获组，$&amp; 引用整个匹配，$&lt;name&gt; 引用命名捕获组，$$ 输出字面量 $），下方文本框填待处理内容。工具实时给出命中数量、替换结果，以及每一处命中的原文与替换后文本。</p>
+        <p>标志位可切换 g（全局替换全部）、i（忽略大小写）、m（多行，^ $ 匹配行首行尾）、s（点号匹配换行）、u（Unicode 码点模式）。正则或标志非法时会在输入框下方直接给出错误原因。</p>
+        <h3>常见问题</h3>
+        <dl class="tc-faq">
+          <dt>只替换第一处匹配怎么设置？</dt>
+          <dd>关闭 g 标志即可。开启 g 时替换全部匹配，关闭后只替换第一处。</dd>
+          <dt>替换模板里的 $1 没有生效？</dt>
+          <dd>确认正则里确实有对应的捕获组——$1 对应第一对圆括号。如果正则里没有捕获组，$1 会被当作字面量处理。要输出字面的 $ 字符，请写 $$。</dd>
+          <dt>这个工具和「正则测试器」有什么区别？</dt>
+          <dd>正则测试器专注匹配与分组预览，方便调试表达式本身；本工具专注替换，提供替换结果、命中明细与导出，适合直接处理日志、CSV 等实际文本。</dd>
+        </dl>
+        <h3>安全说明</h3>
+        <p class="tc-guide-security"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.2" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="12" cy="15.2" r="1.3" fill="currentColor"/></svg><span>本工具在浏览器本地完成计算，输入内容不会上传到任何服务器；断网后仍可使用。</span></p>
+      </section>
+      <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "正则替换批处理",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Web",
+        "inLanguage": "zh-CN",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" },
+        "description": "正则替换批处理：浏览器本地对文本做正则批量替换，实时显示命中数量、替换前后对比与逐条替换明细，支持 $1 $2 $& $<name> 捕获组引用与全局、忽略大小写、多行等标志，数据不上传。"
+      }
+      </script>
+      <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          { "@type": "Question", "name": "只替换第一处匹配怎么设置？", "acceptedAnswer": { "@type": "Answer", "text": "关闭 g 标志即可。开启 g 时替换全部匹配，关闭后只替换第一处。" } },
+          { "@type": "Question", "name": "替换模板里的 $1 没有生效？", "acceptedAnswer": { "@type": "Answer", "text": "确认正则里确实有对应的捕获组——$1 对应第一对圆括号。如果正则里没有捕获组，$1 会被当作字面量处理。要输出字面的 $ 字符，请写 $$。" } },
+          { "@type": "Question", "name": "这个工具和「正则测试器」有什么区别？", "acceptedAnswer": { "@type": "Answer", "text": "正则测试器专注匹配与分组预览，方便调试表达式本身；本工具专注替换，提供替换结果、命中明细与导出，适合直接处理日志、CSV 等实际文本。" } }
+        ]
+      }
+      </script>
+    </div>
+  </main>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Supabase SDK：本地打包（登录守卫用），不依赖任何 CDN -->
+  <script src="../../assets/vendor/supabase.min.js"></script>
+  <script src="../../assets/js/config.js?v=10"></script>
+  <script src="../../assets/js/fx.js?v=3"></script>
+  <script src="../../assets/js/wgzx-nav.js?v=2"></script>
+  <script src="../../assets/js/sidebar.js?v=13"></script>
+  <script src="../assets/js/ai-client.js?v=1"></script>
+  <script src="../assets/js/tools/regex-replace.js?v=1"></script>
+  <script src="../assets/js/tool-page.js?v=10"></script>
+</body>
+</html>

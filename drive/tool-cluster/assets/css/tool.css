@@ -1,5 +1,5 @@
 /* =====================================================
-   Fuo Tools · 工具集页样式（tool-cluster 目录页 + 工具独立页）
+   Fuo Tools · 开发集页样式（tool-cluster 目录页 + 工具独立页）
    前置：drive/assets/css/style.css（同一套设计变量与组件）
    v6：工具页画布重构（C1 画布 / C2 分栏 / C3+C4 输出区 / C5 竖向填充 / C6 模块顺序）
    ===================================================== */
@@ -35,6 +35,11 @@
 .tc-hero p {
   margin-top: 8px; color: var(--text-dim);
   font-size: 14px; max-width: 580px; line-height: 1.75;
+}
+/* v1.2.1：分类说明 —— 次要层级，不与主描述争视觉重量 */
+.tc-hero p.tc-hero-note {
+  margin-top: 6px; color: var(--faint);
+  font-size: 12.5px; line-height: 1.7;
 }
 
 /* ---------- 目录卡片 ---------- */
@@ -88,6 +93,19 @@
 .tc-card-txt b {
   display: block; font-size: 14px; font-weight: 700; letter-spacing: -0.01em;
 }
+/* v1.2.1：标题行 —— 名称与「通用」标签同基线，标签不挤压名称换行 */
+.tc-card-title { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.tc-card-title b { min-width: 0; }
+/* 「通用」标签：中性描边，不占用品牌色，保证开发工具仍是视觉主体 */
+.tc-card-tag {
+  flex: none; display: inline-flex; align-items: center;
+  padding: 1px 6px; border-radius: 999px;
+  border: 1px solid var(--border-2); background: transparent;
+  color: var(--faint); font-size: 10px; letter-spacing: 0.06em; line-height: 1.6;
+  white-space: nowrap;
+  transition: color 0.18s var(--ease), border-color 0.18s var(--ease);
+}
+.tc-card:hover .tc-card-tag { color: var(--muted); border-color: var(--border-strong); }
 .tc-card-txt p {
   margin-top: 4px; font-size: 12px; color: var(--muted); line-height: 1.65;
 }
@@ -249,6 +267,81 @@ a.tool { text-decoration: none; } /* 工作台跳转入口复用 .tool */
 /* 云笔记卡（第 9 位）强调 */
 .tc-card-notes { border-color: rgba(45, 212, 191, 0.28); }
 :root[data-theme="light"] .tc-card-notes { border-color: rgba(13, 148, 136, 0.25); }
+
+/* =====================================================
+ * v1.4.0 · 头牌卡：豆沙包 IDE（目录首位，横跨 4 格）
+ * 配色取自 IDE 自身品牌渐变：#a78bfa（紫）→ #67e8f9（青）
+ * 只借品牌色做极低透明度衬底与描边，主体仍服从全站设计语言
+ * ===================================================== */
+.tc-card-hero {
+  grid-column: span 4;
+  flex-direction: row; align-items: center; gap: 18px;
+  padding: 20px 22px;
+  border-radius: 16px;
+  border-color: rgba(167, 139, 250, 0.30);
+  background:
+    linear-gradient(115deg, rgba(167, 139, 250, 0.075), rgba(103, 232, 249, 0.055) 52%, transparent 78%),
+    var(--card);
+}
+.tc-card-hero::after {
+  background: radial-gradient(520px 180px at var(--mx, 50%) -30%, rgba(167, 139, 250, 0.10), transparent 70%);
+}
+.tc-card-hero:hover { border-color: rgba(167, 139, 250, 0.52); }
+:root[data-theme="light"] .tc-card-hero {
+  border-color: rgba(124, 92, 220, 0.26);
+  background:
+    linear-gradient(115deg, rgba(167, 139, 250, 0.10), rgba(103, 232, 249, 0.08) 52%, transparent 78%),
+    var(--card);
+}
+:root[data-theme="light"] .tc-card-hero:hover { border-color: rgba(124, 92, 220, 0.46); }
+
+/* 图标瓦片：与其余工具同规格圆角方块，仅把「单色染色」换成品牌双色渐变 */
+.tc-card-hero .tc-card-ic {
+  width: 46px; height: 46px; border-radius: 13px; flex: none;
+  border: 1px solid rgba(167, 139, 250, 0.30);
+  background: linear-gradient(135deg, rgba(167, 139, 250, 0.20), rgba(103, 232, 249, 0.16));
+  color: var(--text);
+}
+.tc-card-hero:hover .tc-card-ic { border-color: rgba(167, 139, 250, 0.50); }
+.tc-card-hero .tc-card-ic svg { width: 27px; height: 27px; }
+/* 双色笔画：浅色主题下换成更深的同类色，保证白底上可辨 */
+.tc-card-hero .tc-card-ic .ide-a { stroke: #a78bfa; }
+.tc-card-hero .tc-card-ic .ide-b { stroke: #67e8f9; }
+:root[data-theme="light"] .tc-card-hero .tc-card-ic .ide-a { stroke: #7c5cdc; }
+:root[data-theme="light"] .tc-card-hero .tc-card-ic .ide-b { stroke: #0e7490; }
+:root[data-theme="light"] .tc-card-hero .tc-card-ic {
+  border-color: rgba(124, 92, 220, 0.22);
+  background: linear-gradient(135deg, rgba(167, 139, 250, 0.18), rgba(103, 232, 249, 0.16));
+}
+
+.tc-card-hero .tc-card-txt { flex: 1 1 auto; min-width: 0; }
+.tc-card-hero .tc-card-txt b { font-size: 16px; letter-spacing: -0.012em; }
+.tc-card-hero .tc-card-txt p { margin-top: 5px; font-size: 12.5px; max-width: 52em; }
+/* 特性标签：仅头牌卡使用，中性描边，不与品牌色抢视觉重量 */
+.tc-hero-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.tc-hero-chips span {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 999px;
+  border: 1px solid var(--border-2);
+  color: var(--muted); font-size: 10.5px; letter-spacing: 0.04em; line-height: 1.7;
+  white-space: nowrap;
+}
+.tc-card-hero .tc-go { margin-top: 0; margin-left: auto; flex: none; }
+
+@media (max-width: 960px) {
+  .tc-card-hero { grid-column: span 2; }
+}
+@media (max-width: 560px) {
+  .tc-card-hero { grid-column: span 2; padding: 14px; gap: 12px; flex-wrap: wrap; }
+  .tc-card-hero .tc-card-ic { width: 40px; height: 40px; border-radius: 11px; }
+  .tc-card-hero .tc-card-ic svg { width: 22px; height: 22px; }
+  .tc-hero-chips { display: none; }
+  .tc-card-hero .tc-card-txt p { display: block; font-size: 11.5px; line-height: 1.6; }
+  .tc-card-hero .tc-go { margin-left: 0; }
+}
+@media (max-width: 400px) {
+  .tc-card-hero { grid-column: span 1; }
+}
 
 /* =====================================================
  * v0.7.0 · 新工具样式（正则 / 二维码 / 哈希 / URL / 图片压缩）
@@ -457,7 +550,7 @@ a.tool { text-decoration: none; } /* 工作台跳转入口复用 .tool */
 /* H5：统一空态规格（与 fav.css / notes.css 的 .empty-state 同款）：
    图标 24px（--ic 包络中性色）+ 标题 16px(--fs-4)/600 + 说明 13px(--fs-2)/muted + 可选操作按钮；
    居中、padding 48px 24px（--sp-7/--sp-5 档内）。
-   注：工具集目录页为静态渲染、无筛选，当前无「无匹配」消费点——本规格供后续搜索/过滤接入复用 */
+   注：开发集目录页为静态渲染、无筛选，当前无「无匹配」消费点——本规格供后续搜索/过滤接入复用 */
 .empty-state {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: var(--sp-2); text-align: center;

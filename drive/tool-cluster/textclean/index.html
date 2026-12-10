@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <!-- v0.9.9 CSP：GitHub Pages 不解析 _headers 的替代方案（meta 形态；frame-ancestors/HSTS 等指令 meta 不支持，详见 README 安全章节） -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://mxvlyuteecnyencjebyt.supabase.co wss://mxvlyuteecnyencjebyt.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>文本清洗 · Fuo Tools</title>
+  <meta name="description" content="文本清洗工具：浏览器本地对文本按行去重、排序（字典 / 数值 / 长度 / 自然序）、去空行、去首尾空白、统一换行符、批量添加或删除前缀后缀、加行号与大小写转换，数据不上传。" />
+  <meta name="color-scheme" content="dark light" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23101014' stroke='rgba(255,255,255,0.28)' stroke-width='1'/%3E%3Cpath d='M11 23V9h10M11 16h8.5' stroke='white' stroke-width='2.6' stroke-linecap='round' fill='none'/%3E%3C/svg%3E" />
+  <meta name="theme-color" content="#101014" />
+  <link rel="manifest" href="../../manifest.json" />
+  <!-- 主题：在首帧渲染前同步应用，避免闪色 -->
+  <script src="../../assets/js/theme.js?v=5"></script>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=11" />
+  <link rel="stylesheet" href="../../assets/css/accent.css?v=1" />
+  <link rel="stylesheet" href="../assets/css/tool.css?v=9" />
+</head>
+<body data-tool="textclean">
+  <div class="shell">
+    <!-- ===== 侧边栏（共享组件，sidebar.js 填充） ===== -->
+    <aside class="sidebar" id="sidebar" data-active="tools" data-guard="1" hidden></aside>
+
+    <!-- ===== 主区 ===== -->
+    <div class="main-wrap">
+      <header class="topbar">
+        <nav class="crumbs mono" id="tc-crumb" aria-label="页面路径"></nav>
+        <div class="topbar-actions">
+          <button class="theme-btn" type="button" data-theme-toggle aria-label="切换亮色 / 暗色模式" title="切换主题">
+            <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M7.2 17.7l-1.4 1.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="none"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- ===== 工具主体 ===== -->
+      <main class="content">
+    <div class="tc-tool-wrap" data-reveal>
+      <section class="tc-tool-head">
+        <i class="t-ic tc-tool-ic tone-green" id="tool-icon" aria-hidden="true"></i>
+        <div>
+          <h1 id="tool-title">文本清洗</h1>
+          <p class="mono" id="tool-desc">按行去重、排序、去空行、统一换行符、批量增删前后缀</p>
+        </div>
+      </section>
+      <article class="card tc-tool-card">
+        <!-- 工具界面由 ../assets/js/tools/textclean.js + ../assets/js/tool-page.js 渲染 -->
+        <div class="tool-body" id="tool-body"></div>
+      </article>
+      <p class="tc-foot mono">本地运行 · 输入不出本机 · <a id="tc-back" href="#">返回开发集</a></p>
+
+      <!-- H1/H2：使用指南 / 常见问题 / 安全说明（静态内容，供访客与搜索引擎读取） -->
+      <section class="card tc-guide" aria-labelledby="tc-guide-title">
+        <h2 id="tc-guide-title">文本清洗使用指南</h2>
+        <p>粘贴文本后按需勾选处理项，工具会按固定顺序依次执行并在下方给出结果与前后行数对比。常用组合是「去空行 → 去首尾空白 → 去重 → 排序」，适合清洗 CSV 行、日志片段、名单列表等脏数据。</p>
+        <p>排序支持字典序、数值序、长度序与自然序（让 item2 排在 item10 之前）。加行号与添加前缀后缀可以组合使用，一次生成带序号的有序清单。</p>
+        <h3>常见问题</h3>
+        <dl class="tc-faq">
+          <dt>去重是按整行还是按字段？</dt>
+          <dd>按整行完全相同去重，保留首次出现的那一行。如需按某个字段去重，请先用「删除前缀后缀」把无关内容裁掉，或先在表格工具里拆分列。</dd>
+          <dt>处理顺序可以调整吗？</dt>
+          <dd>顺序固定为：统一换行符 → 去空行 → 去首尾空白 → 删除指定字符 → 删除前后缀 → 大小写转换 → 去重 → 排序 → 添加前后缀 → 加行号。这个顺序符合多数清洗场景——先去噪再去重，避免因为尾部空白不同而漏判重复。</dd>
+          <dt>多大的文本能处理？</dt>
+          <dd>纯本地处理，数十万行通常在几百毫秒内完成。超过 50 万行时工具会提示可能稍慢，可分批处理。</dd>
+        </dl>
+        <h3>安全说明</h3>
+        <p class="tc-guide-security"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.2" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="12" cy="15.2" r="1.3" fill="currentColor"/></svg><span>本工具在浏览器本地完成计算，输入内容不会上传到任何服务器；断网后仍可使用。</span></p>
+      </section>
+      <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "文本清洗",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Web",
+        "inLanguage": "zh-CN",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" },
+        "description": "文本清洗工具：浏览器本地对文本按行去重、排序（字典 / 数值 / 长度 / 自然序）、去空行、去首尾空白、统一换行符、批量添加或删除前缀后缀、加行号与大小写转换，数据不上传。"
+      }
+      </script>
+      <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          { "@type": "Question", "name": "去重是按整行还是按字段？", "acceptedAnswer": { "@type": "Answer", "text": "按整行完全相同去重，保留首次出现的那一行。如需按某个字段去重，请先用「删除前缀后缀」把无关内容裁掉，或先在表格工具里拆分列。" } },
+          { "@type": "Question", "name": "处理顺序可以调整吗？", "acceptedAnswer": { "@type": "Answer", "text": "顺序固定为：统一换行符 → 去空行 → 去首尾空白 → 删除指定字符 → 删除前后缀 → 大小写转换 → 去重 → 排序 → 添加前后缀 → 加行号。这个顺序符合多数清洗场景——先去噪再去重，避免因为尾部空白不同而漏判重复。" } },
+          { "@type": "Question", "name": "多大的文本能处理？", "acceptedAnswer": { "@type": "Answer", "text": "纯本地处理，数十万行通常在几百毫秒内完成。超过 50 万行时工具会提示可能稍慢，可分批处理。" } }
+        ]
+      }
+      </script>
+    </div>
+  </main>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Supabase SDK：本地打包（登录守卫用），不依赖任何 CDN -->
+  <script src="../../assets/vendor/supabase.min.js"></script>
+  <script src="../../assets/js/config.js?v=10"></script>
+  <script src="../../assets/js/fx.js?v=3"></script>
+  <script src="../../assets/js/wgzx-nav.js?v=2"></script>
+  <script src="../../assets/js/sidebar.js?v=13"></script>
+  <script src="../assets/js/ai-client.js?v=1"></script>
+  <script src="../assets/js/tools/textclean.js?v=1"></script>
+  <script src="../assets/js/tool-page.js?v=10"></script>
+</body>
+</html>

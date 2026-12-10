@@ -67,7 +67,7 @@ default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-
    优雅降级：识别不可用自动转纯打字）。→ 要保留该功能，`/wgzx/*` 规则的
    Permissions-Policy 不要带 `microphone=()`；不在乎语音输入则可全站统一。
 3. 页面/JS 里出现的其它域名**均不是资源加载**：GitHub 仓库链接（6 处 `<a href>`）、
-   `wgzx.cc.cd` / `finokuo.cc.cd`（导航跳转链接）、`finokuo.github.io` 与
+   `wgrzx.space.zhipuaidemo.cn` / `finokuo.cc.cd`（导航跳转链接）、`finokuo.github.io` 与
    `example.com` 系列（cors / regex-explain 工具页里的**教学示例字符串**）、
    docker 工具页里的 Dockerfile 健康检查示例命令文本（`tools/docker.js:720`）。
    CSP 不拦截导航跳转，示例字符串不会发起请求。**未发现任何意外的外部资源加载。**
@@ -371,7 +371,7 @@ rg -o 'style="' -g '*.html' --no-filename . | wc -l      # 36 处内联 style �
 
 # 4. 外链资源清点（HTML 的 src/href 里只有 3 类导航链接，无资源加载）
 rg -o '(src|href)="https?://[^"]*"' -g '*.html' --no-filename . | sort | uniq -c
-# → github.com 仓库链接 ×6、wgzx.cc.cd ×1、finokuo.github.io ×1
+# → github.com 仓库链接 ×6、wgrzx.space.zhipuaidemo.cn ×1、finokuo.github.io ×1
 
 # 5. connect-src：网络 API 与字面请求目标（排除 vendor 与文档自身）
 rg -n 'new WebSocket|EventSource\(|sendBeacon|XMLHttpRequest' -g '!**/vendor/**' -g '!*.md' .   # 0 命中
@@ -415,10 +415,10 @@ rg -o "SUPABASE_URL: '[^']*'|SUPABASE_ANON_KEY: '[^']*'" \
 # 14. 外部域名全量清点（排除 vendor/文档/服务端/SQL/HTML 后逐条核对：均为命名空间/导航/教学示例字符串）
 rg -o 'https?://[a-zA-Z0-9.-]+/' -g '!*.md' -g '!supabase-*.sql' \
    -g '!**/vendor/**' -g '!**/server/**' -g '!sitemap.xml' -g '!*.html' --no-filename . | sort | uniq -c
-# → 实测输出：w3.org（SVG 命名空间）×10、wgzx.cc.cd ×6、finokuo.github.io ×2、
+# → 实测输出：w3.org（SVG 命名空间）×10、wgrzx.space.zhipuaidemo.cn ×6、finokuo.github.io ×2、
 #    api.example.com ×2、api.deepseek.com ×2（wgzx/server.mjs 注释示例）、
 #    fuo.example.com / finokuo.cc.cd / example.com / test.org 各 ×1 ——
-#    除 wgzx.cc.cd / finokuo.cc.cd / finokuo.github.io 为导航链接外，其余均为教学示例字符串
+#    除 wgrzx.space.zhipuaidemo.cn / finokuo.cc.cd / finokuo.github.io 为导航链接外，其余均为教学示例字符串
 ```
 
 ## 附录 B · 未能在此环境核对的项（以官方界面 / 文档为准）

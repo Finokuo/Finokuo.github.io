@@ -626,24 +626,6 @@
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && !modal.hidden) close();
     });
-
-    /* 侧栏“工具集”入口：滚动到工具卡片 */
-    var sideTool = document.querySelector('.side-item.is-soon[data-soon="工具集正在筹备中"]');
-    if (sideTool) {
-      sideTool.removeAttribute('data-soon');
-      sideTool.classList.remove('is-soon');
-      var i = sideTool.querySelector('i');
-      if (i) i.remove();
-      sideTool.addEventListener('click', function (e) {
-        e.preventDefault();
-        var card = document.querySelector('.card-tools');
-        if (card) {
-          card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          card.style.boxShadow = '0 0 0 2px var(--field-focus)';
-          setTimeout(function () { card.style.boxShadow = ''; }, 900);
-        }
-      });
-    }
   }
 
   if (document.readyState === 'loading') {

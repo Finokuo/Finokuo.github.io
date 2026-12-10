@@ -1,17 +1,17 @@
 /* Fuo Tools · 「温故知新」导航探测（main 与 drive 共用，v1.1.2 新增）
  * ---------------------------------------------------------------
  * 背景：wgzx（温故知新静态版）可能随本包一起部署在 /wgzx/，也可能被站长整体移除、
- *       只保留独立站 https://wgzx.cc.cd/ 。导航链接不能写死其中一种。
+ *       只保留独立站 https://wgrzx.space.zhipuaidemo.cn/ 。导航链接不能写死其中一种。
  * 行为：
  *   1. 链接的 href 默认指向同包内的 wgzx/index.html（无 JS 时也走本地）；
  *   2. 页面加载后后台 GET 探测该地址：HTTP 200 且响应含 wgzx 应用标记
  *      （data/subjects-core.js 脚本引用）→ 判定「本地存在」，保持本地地址；
  *      404 / 网络失败 / 被其它页面兜底（如托管平台的 SPA 回退返回 200）→ 判定「不存在」，
- *      自动把链接改指独立站（默认 https://wgzx.cc.cd/，可用 data-wgzx-fallback 覆盖）；
+ *      自动把链接改指独立站（默认 https://wgrzx.space.zhipuaidemo.cn/，可用 data-wgzx-fallback 覆盖）；
  *   3. 探测尚未完成的首次点击：先阻止跳转，等探测结果出来再跳，避免用户撞到 404；
  *   4. file:// 直接双击打开离线包时不做网络探测（同包文件必然存在）。
  * 用法：
- *   静态链接：<a href="../wgzx/index.html" data-wgzx-link data-wgzx-fallback="https://wgzx.cc.cd/">温故知新</a>
+ *   静态链接：<a href="../wgzx/index.html" data-wgzx-link data-wgzx-fallback="https://wgrzx.space.zhipuaidemo.cn/">温故知新</a>
  *   动态插入的链接：window.FUO_WGZX.scan(container) 或 window.FUO_WGZX.bind(el)
  *   （绑定幂等；页面加载时会自动扫描一次全文档）
  * 可观测性：探测结束后链接会带 data-wgzx-state="local|fallback"，便于调试与自动化验证。
@@ -19,7 +19,11 @@
 ;(function () {
   'use strict'
 
-  var DEFAULT_FALLBACK = 'https://wgzx.cc.cd/'
+  /** 兜底地址单一事实源：优先读 config.js 的 PATHS.WGZX_FALLBACK，
+   *  未加载 config.js 的页面（如 main/terms.html）才用下面的字面量。
+   *  → 将来独立站换域名，只需改 config.js 一处。 */
+  var DEFAULT_FALLBACK = (typeof PATHS !== 'undefined' && PATHS && PATHS.WGZX_FALLBACK) ||
+    'https://wgrzx.space.zhipuaidemo.cn/'
   /** wgzx 入口页独有标记：Fuo Tools 自身页面不含该脚本引用，可防止 SPA 回退误判 */
   var MARKER = /subjects-core\.js/
   var probing = {}

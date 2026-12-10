@@ -177,8 +177,8 @@
       '<i class="empty-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none"><path d="M12 4.5 14.3 9.3 19.5 10 15.7 13.6 16.6 19 12 16.4 7.4 19 8.3 13.6 4.5 10 9.7 9.3 12 4.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></i>' +
       '<p class="mono empty-eyebrow">// NOTHING YET</p>' +
       '<b>还没有收藏内容</b>' +
-      '<p class="empty-desc">在「工具集」给常用工具点 ★，或在「云笔记」里收藏重要笔记，它们都会集中在这里，方便一键直达。</p>' +
-      '<a class="tbtn is-primary empty-act" href="' + ((PATHS && PATHS.TOOL_CLUSTER) || '../tool-cluster/') + '">去工具集逛逛 →</a>';
+      '<p class="empty-desc">在「开发集」给常用工具点 ★，或在「云笔记」里收藏重要笔记，它们都会集中在这里，方便一键直达。</p>' +
+      '<a class="tbtn is-primary empty-act" href="' + ((PATHS && PATHS.TOOL_CLUSTER) || '../tool-cluster/') + '">去开发集逛逛 →</a>';
     toolGrid.appendChild(box);
   }
 

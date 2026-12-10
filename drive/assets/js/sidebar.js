@@ -67,10 +67,10 @@
   /* G5：中文层级映射 —— 分区键 + 工具 slug / 办公子页；
    * 映射缺失时保留原值（不强行汉化未知项）；分隔符仍用现有 .crumbs 的「/」mono 样式。 */
   var PAGE_ZH = {
-    drive: '工作台', 'tool-cluster': '工具集', office: '办公集', favorites: '收藏',
+    drive: '工作台', 'tool-cluster': '开发集', office: '办公集', favorites: '收藏',
     settings: '设置', recycle: '回收站', admin: '管理台', wgzx: '温故知新',
     u: '个人展示', n: '笔记分享',
-    notes: '云笔记', // notes：工具集内的云笔记工作区（页title即「云笔记」）
+    notes: '云笔记', // notes：开发集内的云笔记工作区（页title即「云笔记」）
   };
   var TOOL_ZH = {
     json: 'JSON 格式化', color: '颜色工具', password: '密码生成器',
@@ -110,7 +110,7 @@
   }
 
   /* G5：面包屑层级补全 —— 英文路径段换中文；
-   * 工具页「工具集 / JSON 格式化」（去 drive 前缀，同方案示例），
+   * 工具页「开发集 / JSON 格式化」（去 drive 前缀，同方案示例），
    * 分区页保留「工作台 / …」层级；未知页面维持现状（隐藏 crumbs）。 */
   function renderCrumb() {
     var el = document.getElementById('tc-crumb');
@@ -131,7 +131,7 @@
       chain = [crumbLink(PAGE_ZH.office, office), crumbSep(),
                crumbCur(zhTool)];
     } else if (slug) {
-      // 工具独立页（body[data-tool]，无 data-page）：工具集 / JSON 格式化
+      // 工具独立页（body[data-tool]，无 data-page）：开发集 / JSON 格式化
       chain = [crumbLink(PAGE_ZH['tool-cluster'], cluster), crumbSep(),
                crumbCur(zhTool)];
     } else if (page === 'cluster') {
@@ -206,7 +206,7 @@
     var settings = PATHS.SETTINGS || '../settings/';
     // v1.1.2：温故知新优先同包 wgzx/index.html；包内不存在时由 wgzx-nav.js 改跳独立站
     var wgzx = PATHS.WGZX || '../wgzx/index.html';
-    var wgzxFallback = PATHS.WGZX_FALLBACK || 'https://wgzx.cc.cd/';
+    var wgzxFallback = PATHS.WGZX_FALLBACK || 'https://wgrzx.space.zhipuaidemo.cn/';
     // v1.2.0（B2）：工具数量只取 config.js 的 FUO_SITE 单一口径，避免多处硬编码漂移
     function toolCount() {
       var n = window.FUO_SITE && window.FUO_SITE.toolsLocal;
@@ -222,8 +222,8 @@
       '</a>' +
       '<nav class="side-nav" aria-label="工作台导航">' +
         navItem('home', active, drive, IC.grid, '工作台', '') +
-        navItem('tools', active, cluster, IC.wrench, '工具集', '<i class="mono" id="sb-tool-count">' + toolCount() + ' 款</i>') +
-        navItem('office', active, office, IC.brief, '办公集', '<i class="mono">4 款</i>') +
+        navItem('tools', active, cluster, IC.wrench, '开发集', '<i class="mono" id="sb-tool-count">' + toolCount() + ' 款</i>') +
+        navItem('office', active, office, IC.brief, '办公集', '<i class="mono">3 款</i>') +
         navItem('wgzx', active, wgzx, IC.book, '温故知新', '', ' data-wgzx-link data-wgzx-fallback="' + wgzxFallback + '"') +
         navItem('favorites', active, favorites, IC.star, '收藏', '<i class="mono" id="sb-fav-count" data-fav-count hidden></i>') +
         navItem('settings', active, settings, IC.gear, '设置', '') +

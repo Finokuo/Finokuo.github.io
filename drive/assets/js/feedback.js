@@ -22,7 +22,7 @@
   if (window.__FUO_FEEDBACK__) return; // 幂等：防重复注入
   window.__FUO_FEEDBACK__ = true;
 
-  /* 与全站 config.js 同一套公开配置；无 config 的页面（如 /fuotool）走兜底常量 */
+  /* 与全站 config.js 同一套公开配置；config 未加载完成的页面走兜底常量 */
   var CFG = window.FUO_CONFIG || {
     SUPABASE_URL: 'https://mxvlyuteecnyencjebyt.supabase.co',
     SUPABASE_ANON_KEY: 'sb_publishable_wfnd9vfQ-_7BsyG56p20Ew_9L_j02oA',

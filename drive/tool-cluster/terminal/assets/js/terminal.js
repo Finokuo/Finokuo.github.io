@@ -253,7 +253,7 @@
       run: function () { if (out) out.innerHTML = ''; banner(true); }
     },
     exit: {
-      desc: '返回工具集',
+      desc: '返回开发集',
       run: function () {
         print('再见。', '_dim');
         setTimeout(function () { window.location.href = PATHS.TOOL_CLUSTER; }, 350);
@@ -551,7 +551,7 @@
     var p3 = h('p', 'mono', null);
     p3.textContent = '// 管理权由数据库 RLS 校验，本页面只是门面';
     gate.appendChild(p3);
-    var back = h('a', null, '← 返回工具集');
+    var back = h('a', null, '← 返回开发集');
     back.href = PATHS.TOOL_CLUSTER;
     gate.appendChild(back);
   }
@@ -566,7 +566,7 @@
     p.textContent = msg;
     gate.appendChild(p);
     if (hint) { var m = h('p', 'mono', null); m.textContent = hint; gate.appendChild(m); }
-    var back = h('a', null, '← 返回工具集');
+    var back = h('a', null, '← 返回开发集');
     back.href = PATHS.TOOL_CLUSTER;
     gate.appendChild(back);
   }

@@ -651,6 +651,9 @@ img, svg { display: block; }
 
 /* C · 隐私涟漪 */
 .bv-shield { height: 160px; display: grid; place-items: center; }
+/* 涟漪是用绝对定位按 padding 盒居中的，而盾牌按内容盒居中；
+   .bento > .bv 的 28px 上内边距会让两者错开 14px —— 这里统一到同一个参考系 */
+.bento > .bv.bv-shield { padding-top: 0; }
 .bv-pulse {
   position: absolute; width: 112px; height: 112px; border-radius: 50%;
   border: 1px solid var(--ic-line);
@@ -693,9 +696,13 @@ img, svg { display: block; }
 
 /* E · 版本路线 */
 .bv-road { display: flex; justify-content: space-between; align-items: center; height: 120px; padding: 0 10px; }
-.bv-road-line { position: absolute; left: 16px; right: 16px; top: calc(50% - 14px); height: 1px; background: var(--border-2); }
+/* 同 .bv-shield：圆点行按内容盒居中，线条按 padding 盒定位；
+   去掉 28px 上内边距后两者回到同一基准，圆点正好压在线上 */
+.bento > .bv.bv-road { padding-top: 0; }
+.bv-road-line { position: absolute; left: 24px; right: 24px; top: calc(50% - 14px); height: 1px; background: var(--border-2); }
+/* 进度光：当前版本已是最后一站，因此铺满整条线，右端落在最后一个圆点上 */
 .bv-road-line::after {
-  content: ""; position: absolute; inset: 0 38% 0 0;
+  content: ""; position: absolute; inset: 0;
   background: linear-gradient(90deg, var(--ic-line), var(--ic));
 }
 .bv-stop { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; }

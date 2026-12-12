@@ -641,11 +641,8 @@
     if (navTools && PATHS.TOOL_CLUSTER) navTools.href = PATHS.TOOL_CLUSTER;
     var navOffice = $('nav-office');
     if (navOffice && PATHS.OFFICE) navOffice.href = PATHS.OFFICE;
-    var navWgzx = $('nav-wgzx');
-    if (navWgzx && PATHS.WGZX) navWgzx.href = PATHS.WGZX;
-    // v1.1.2：接入 wgzx 存在性探测——包内无 wgzx 时改跳独立站（绑定幂等）
-    if (navWgzx && PATHS.WGZX_FALLBACK) navWgzx.setAttribute('data-wgzx-fallback', PATHS.WGZX_FALLBACK);
-    if (navWgzx && window.FUO_WGZX) window.FUO_WGZX.bind(navWgzx);
+    // v1.4.1：「温故知新」改为纯外链（index.html 写死独立站 + 新标签 + 外链箭头）。
+    //   不再由 JS 覆盖 href，也不再走同包探测，避免把外链悄悄改回本地路径。
     var officeMore = $('office-more');
     if (officeMore && PATHS.OFFICE) officeMore.href = PATHS.OFFICE;
     var navFav = $('nav-favorites');

@@ -12,7 +12,7 @@
 (function () {
   'use strict';
 
-  var CACHE = 'fuo-shell-v19';
+  var CACHE = 'fuo-shell-v20';
   var SHELL = [
     '/drive/',
     '/drive/index.html',

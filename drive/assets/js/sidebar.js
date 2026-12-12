@@ -187,13 +187,15 @@
     gear: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
     out: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-2M10 12h10M17 9l3 3-3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>',
   };
+  /* v1.4.1：外链箭头——与主站 footer .ext-ic 同一图形语言 */
+  var EXT_IC = '<svg class="ext-ic" viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M6.2 4.5h5.3v5.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
 
   /* extra：可选的附加属性字符串（如 wgzx 的 data-wgzx-link / data-wgzx-fallback） */
-  function navItem(key, active, href, icon, label, badge, extra) {
+  function navItem(key, active, href, icon, label, badge, extra, labelSuffix) {
     return '<a class="side-item' + (key === active ? ' is-active' : '') + '"' +
       (key === active ? ' aria-current="page"' : '') +
       (extra || '') +
-      ' href="' + href + '" title="' + label + '">' + icon + ' ' + label + (badge || '') + '</a>';
+      ' href="' + href + '" title="' + label + '">' + icon + ' ' + label + (labelSuffix || '') + (badge || '') + '</a>';
   }
 
   function buildSidebar(active) {
@@ -204,8 +206,7 @@
     var office = PATHS.OFFICE || '../office/';
     var favorites = PATHS.FAVORITES || '../favorites/';
     var settings = PATHS.SETTINGS || '../settings/';
-    // v1.1.2：温故知新优先同包 wgzx/index.html；包内不存在时由 wgzx-nav.js 改跳独立站
-    var wgzx = PATHS.WGZX || '../wgzx/index.html';
+    // v1.4.1：温故知新改为纯外链——直接跳独立站，新标签打开（不再走同包探测）
     var wgzxFallback = PATHS.WGZX_FALLBACK || 'https://wgrzx.space.zhipuaidemo.cn/';
     // v1.2.0（B2）：工具数量只取 config.js 的 FUO_SITE 单一口径，避免多处硬编码漂移
     function toolCount() {
@@ -224,7 +225,7 @@
         navItem('home', active, drive, IC.grid, '工作台', '') +
         navItem('tools', active, cluster, IC.wrench, '开发集', '<i class="mono" id="sb-tool-count">' + toolCount() + ' 款</i>') +
         navItem('office', active, office, IC.brief, '办公集', '<i class="mono">3 款</i>') +
-        navItem('wgzx', active, wgzx, IC.book, '温故知新', '', ' data-wgzx-link data-wgzx-fallback="' + wgzxFallback + '"') +
+        navItem('wgzx', active, wgzxFallback, IC.book, '温故知新', '', ' target="_blank" rel="noopener noreferrer"', EXT_IC) +
         navItem('favorites', active, favorites, IC.star, '收藏', '<i class="mono" id="sb-fav-count" data-fav-count hidden></i>') +
         navItem('settings', active, settings, IC.gear, '设置', '') +
       '</nav>' +

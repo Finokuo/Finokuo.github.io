@@ -349,6 +349,13 @@ svg { display: block; }
   color: var(--accent-deep); border: 1px solid var(--border-2);
   padding: 1px 8px; border-radius: 6px; /* 1px 微调保留：徽标内边距（方案 B2 例外） */
 }
+/* v1.4.1：外链箭头——温故知新直跳独立站，图形语言与主站 footer .ext-ic 一致。
+ * 需显式覆盖 .side-item svg 的 17px，否则箭头会被撑大。 */
+.side-item[target="_blank"] .ext-ic {
+  width: 11px; height: 11px; margin-left: 2px; flex: none;
+  opacity: 0.6; transition: transform 0.15s var(--ease), opacity 0.15s var(--ease);
+}
+.side-item[target="_blank"]:hover .ext-ic { transform: translate(1px, -1px); opacity: 1; }
 
 .side-user {
   margin-top: auto; display: flex; align-items: center; gap: 8px;

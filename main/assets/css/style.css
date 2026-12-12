@@ -502,7 +502,7 @@ img, svg { display: block; }
 /* 真实截图：width/height 属性 + aspect-ratio 双保险防 CLS */
 .mock-shot {
   display: block; width: 100%; height: auto;
-  aspect-ratio: 1200 / 662;
+  aspect-ratio: 1200 / 736;
   background: var(--field-bg);
 }
 
@@ -935,6 +935,10 @@ button.tool-chip { cursor: pointer; }
   transition: color 0.12s var(--ease), transform 0.12s var(--ease); /* B4 */
 }
 .footer-col a:hover { color: var(--accent-bright); transform: translateX(2px); }
+/* 外链（跳出本站）：内联箭头，悬停时箭头轻抬 */
+.footer-col a.ext-link { display: inline-flex; align-items: center; gap: 5px; }
+.footer-col a.ext-link .ext-ic { flex: none; opacity: 0.55; transition: opacity 0.12s var(--ease), transform 0.12s var(--ease); }
+.footer-col a.ext-link:hover .ext-ic { opacity: 1; transform: translate(1px, -1px); }
 .footer-bottom {
   display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
   padding: 22px 0;
